@@ -19,6 +19,10 @@ use app\utils\BookManager\CoverManager;
 use app\utils\BookManager\ProgressManager;
 use app\utils\BookOrganizer\Organizer;
 use app\utils\meta\MetaHit;
+use app\utils\WebdavGrant;
+
+use function nova\framework\config;
+
 use nova\framework\core\Context;
 
 use nova\framework\core\File;
@@ -27,6 +31,7 @@ use nova\framework\core\Text;
 use nova\framework\http\Response;
 use nova\plugin\corn\schedule\TaskerAbstract;
 use nova\plugin\corn\schedule\TaskerManager;
+use nova\plugin\login\TokenManager;
 use nova\plugin\tpl\Pjax;
 
 class Book extends ApiController
@@ -384,6 +389,47 @@ class Book extends ApiController
             'msg' => 'success',
             'data' => $progress,
         ]);
+    }
+
+    /**
+     * 下书直连参数。只发给带 Bearer 的客户端；网页阅读器继续走 file()。
+     * GET /index/book/direct?filename=
+     * data 是加密信封，明文为 {url, username, password, path}。
+     */
+    public function direct(): Response
+    {
+        $headers = ['Cache-Control' => 'no-store'];
+        $token = (new TokenManager())->tokenFromRequest();
+        if ($token === null) {
+            return Response::asJson(['code' => 400, 'msg' => '需要访问令牌', 'data' => []], 200, $headers);
+        }
+
+        $filename = rawurldecode((string)$this->request->get('filename', ''));
+        if ($filename === '' || BookDao::getInstance()->getByFileName($filename) === null) {
+            return Response::asJson(['code' => 404, 'msg' => '书籍不存在', 'data' => []], 200, $headers);
+        }
+
+        $remote = BookManager::getInstance()->bookRemotePath($filename);
+        $url = rtrim((string)(config('webdav.url') ?? ''), '/');
+        if ($url === '' || $remote === '') {
+            return Response::asJson(['code' => 404, 'msg' => '无法直连', 'data' => []], 200, $headers);
+        }
+
+        $grant = WebdavGrant::seal($token, [
+            'url' => $url,
+            'username' => (string)(config('webdav.username') ?? ''),
+            'password' => (string)(config('webdav.password') ?? ''),
+            'path' => ltrim($remote, '/'),
+        ]);
+        if ($grant === null) {
+            return Response::asJson(['code' => 500, 'msg' => '无法直连', 'data' => []], 200, $headers);
+        }
+
+        return Response::asJson([
+            'code' => 200,
+            'msg' => 'success',
+            'data' => $grant,
+        ], 200, $headers);
     }
 
     /**
