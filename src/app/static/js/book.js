@@ -20,7 +20,7 @@ window.pageLoadFiles = [
 
 window.pageOnLoad = function () {
 
-    var BOOK_EXTENSIONS = ['.epub', '.mobi', '.azw', '.azw3', '.pdf', '.txt'];
+    var BOOK_EXTENSIONS = ['.epub', '.mobi', '.azw', '.azw3', '.pdf', '.txt', '.cbz'];
 
     var cardView = null;
     var filterOptions = {};

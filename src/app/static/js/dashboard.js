@@ -9,7 +9,7 @@ window.pageLoadFiles = [
 
 window.pageOnLoad = () => {
 
-    const supportedReaderExt = ['.epub', '.mobi', '.azw', '.azw3', '.pdf'];
+    const supportedReaderExt = ['.epub', '.mobi', '.azw', '.azw3', '.pdf', '.cbz'];
 
     const openReader = (filename, title) => {
         if (!filename) {

@@ -500,8 +500,8 @@
     </mdui-dialog-form>
 
     <drag-upload
-        accept=".epub,.mobi,.azw,.azw3,.pdf,.txt"
-        hint="EPUB, MOBI, AZW, AZW3, PDF, TXT"
+        accept=".epub,.mobi,.azw,.azw3,.pdf,.txt,.cbz"
+        hint="EPUB, MOBI, AZW, AZW3, PDF, TXT, CBZ"
     ></drag-upload>
 </div>
 

@@ -486,7 +486,7 @@ class Book extends ApiController
         }
 
         $ext = strtolower(pathinfo($filename, PATHINFO_EXTENSION));
-        $supported = ['epub', 'pdf', 'mobi', 'azw', 'azw3'];
+        $supported = ['epub', 'pdf', 'mobi', 'azw', 'azw3', 'cbz'];
         if (!in_array($ext, $supported, true)) {
             return Pjax::redirectTo("/403");
         }
@@ -499,7 +499,7 @@ class Book extends ApiController
             $percent /= 100;
         }
         $bookUrl = '/index/book/file?filename=' . rawurlencode($filename);
-        $readerUrl = '/static/foliate/reader.html?url=' . rawurlencode($bookUrl)
+        $readerUrl = '/static/foliate/reader.html?rv=2&url=' . rawurlencode($bookUrl)
             . '&filename=' . rawurlencode($filename)
             . '&frac=' . $percent;
 

@@ -1,4 +1,4 @@
-import './view.js'
+import './view.js?rv=2'
 import {createTOCView} from './ui/tree.js'
 import {Overlayer} from './overlayer.js'
 import {createAnnotator} from './annotate.js'
@@ -910,11 +910,11 @@ if (url) {
     let progressSnap = null
     let savedKey = ''
     let hold = true
-    const isPdf = title.toLowerCase().endsWith('.pdf')
+    const isPaged = /\.(pdf|cbz)$/i.test(title)
     const measure = item => {
         const spine = item.section?.current ?? 0
         const fraction = Number(item.fraction) || 0
-        if (isPdf) {
+        if (isPaged) {
             return {
                 frac: fraction,
                 spine: 0,

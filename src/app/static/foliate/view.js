@@ -44,6 +44,22 @@ const isPDF = async file => {
 const isCBZ = ({ name, type }) =>
     type === 'application/vnd.comicbook+zip' || name.endsWith('.cbz')
 
+// 书库地址是 /book/file?filename=，响应里经常没有可用的文件名。
+// 没有 container.xml、也不是 fb2、但里面是图片，那就是漫画。不能靠扩展名。
+const IMAGE_NAME = /\.(jpe?g|png|gif|bmp|webp|avif)$/i
+const isComicZip = entries => {
+    let image = false
+    for (const entry of entries) {
+        const name = entry.filename || ''
+        if (/(^|\/)meta-inf\/container\.xml$/i.test(name)) return false
+        if (name.toLowerCase().endsWith('.fb2')) return false
+        const base = name.split('/').pop() || ''
+        if (base.startsWith('.') || name.includes('__MACOSX')) continue
+        if (IMAGE_NAME.test(base)) image = true
+    }
+    return image
+}
+
 const isFB2 = ({ name, type }) =>
     type === 'application/x-fictionbook+xml' || name.endsWith('.fb2')
 
@@ -93,11 +109,29 @@ export class ResponseError extends Error {}
 export class NotFoundError extends Error {}
 export class UnsupportedTypeError extends Error {}
 
+const filenameFromDisposition = header => {
+    if (!header) return ''
+    const star = /filename\*=(?:UTF-8|utf-8)''([^;]+)/i.exec(header)
+    if (star) {
+        try { return decodeURIComponent(star[1].trim()) } catch { /* 坏编码就退回 filename= */ }
+    }
+    const plain = /filename="([^"]+)"/.exec(header)
+    return plain ? plain[1] : ''
+}
+
 const fetchFile = async url => {
     const res = await fetch(url)
     if (!res.ok) throw new ResponseError(
         `${res.status} ${res.statusText}`, { cause: res })
-    return new File([await res.blob()], new URL(res.url).pathname)
+    // 书库地址是 /book/file?filename=，pathname 没有扩展名。
+    let name = filenameFromDisposition(res.headers.get('Content-Disposition'))
+        || decodeURIComponent(new URL(res.url, location.href).pathname.split('/').pop() || 'book')
+    if (!/\.[a-z0-9]{2,4}$/i.test(name)) {
+        const hinted = new URLSearchParams(location.search).get('filename') || ''
+        const base = hinted.split('/').filter(Boolean).pop()
+        if (base) name = base
+    }
+    return new File([await res.blob()], name)
 }
 
 export const makeBook = async file => {
@@ -111,7 +145,7 @@ export const makeBook = async file => {
     else if (!file.size) throw new NotFoundError('File not found')
     else if (await isZip(file)) {
         const loader = await makeZipLoader(file)
-        if (isCBZ(file)) {
+        if (isCBZ(file) || isComicZip(loader.entries)) {
             const { makeComicBook } = await import('./comic-book.js')
             book = makeComicBook(loader, file)
         }

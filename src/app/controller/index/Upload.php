@@ -22,6 +22,7 @@ class Upload extends BaseAPIController
                 'mobi',
                 'azw',
                 'azw3',
+                'cbz',
             ],
             'documents' => [
                 'pdf',

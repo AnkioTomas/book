@@ -10,7 +10,7 @@ use ZipArchive;
 
 /**
  * 纯 PHP 读取电子书元数据与封面。
- * 支持 EPUB、MOBI/AZW/AZW3、PDF；其他格式返回空结果。
+ * 支持 EPUB、MOBI/AZW/AZW3、PDF、CBZ；其他格式返回空结果。
  */
 class EbookMeta
 {
@@ -44,6 +44,7 @@ class EbookMeta
                 'epub' => self::epubCover($bookPath),
                 'mobi' => self::mobiCover($bookPath),
                 'pdf' => self::pdfCover($bookPath),
+                'cbz' => self::cbzCover($bookPath),
                 default => '',
             };
         } catch (Throwable $e) {
@@ -69,6 +70,9 @@ class EbookMeta
         $head = (string)fread($fp, 68);
         fclose($fp);
 
+        if (str_starts_with($head, 'PK') && $ext === 'cbz') {
+            return 'cbz';
+        }
         if (str_starts_with($head, 'PK') && ($ext === 'epub' || $ext === '')) {
             return 'epub';
         }
@@ -87,6 +91,39 @@ class EbookMeta
             || str_starts_with($data, "\x89PNG")
             || str_starts_with($data, 'GIF8')
             || (str_starts_with($data, 'RIFF') && substr($data, 8, 4) === 'WEBP');
+    }
+
+    /** CBZ 没有元数据。封面取自然排序后的第一张图，跳过 macOS 垃圾和点文件。 */
+    private static function cbzCover(string $bookPath): string
+    {
+        $zip = new ZipArchive();
+        if ($zip->open($bookPath) !== true) {
+            return '';
+        }
+        $names = [];
+        for ($i = 0; $i < $zip->numFiles; $i++) {
+            $name = (string)$zip->getNameIndex($i);
+            if ($name === '' || str_ends_with($name, '/')) {
+                continue;
+            }
+            $base = basename($name);
+            if ($base === '' || str_starts_with($base, '.') || str_contains($name, '__MACOSX/')) {
+                continue;
+            }
+            $ext = strtolower(pathinfo($base, PATHINFO_EXTENSION));
+            if (!in_array($ext, ['jpg', 'jpeg', 'png', 'gif', 'webp'], true)) {
+                continue;
+            }
+            $names[] = $name;
+        }
+        if ($names === []) {
+            $zip->close();
+            return '';
+        }
+        usort($names, 'strnatcasecmp');
+        $data = $zip->getFromName($names[0]);
+        $zip->close();
+        return is_string($data) ? $data : '';
     }
 
     // ------------------------------------------------------------------ EPUB
