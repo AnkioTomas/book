@@ -368,7 +368,7 @@
                             label="分类"
                             placeholder="可选择或输入新值"
                             search-uri="/index/book/searchFavorite"
-                            min-length="1"
+                            min-length="0"
                             clearable
                     ></mdui-search-input>
                 </div>
@@ -434,14 +434,16 @@
             </div>
 
             <div class="mb-3">
-                <mdui-text-field
-
-                    label="批量设置分类"
-                    name="favorite"
+                <mdui-search-input
                     id="batchFavorite"
+                    name="favorite"
+                    label="批量设置分类"
+                    placeholder="可选择已有分类或输入新分类"
+                    search-uri="/index/book/searchFavorite"
+                    min-length="0"
                     clearable
                     helper="将选中的所有书籍设置为该分类（单值）"
-                ></mdui-text-field>
+                ></mdui-search-input>
             </div>
 
             <div class="mb-3">
@@ -486,7 +488,7 @@
                         label="分类"
                         placeholder="可选择已有分类或输入新分类"
                         search-uri="/index/book/searchFavorite"
-                        min-length="1"
+                        min-length="0"
                         clearable
                 ></mdui-search-input>
             </div>

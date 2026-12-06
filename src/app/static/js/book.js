@@ -307,6 +307,25 @@ window.pageOnLoad = function () {
         batchRequest('/index/book/batchRead', { ids: bookIds(books), read: read ? '1' : '0' }, read ? '正在标记已读…' : '正在标记未读…');
     }
 
+    // 分类搜索框：字符串列表 + 允许手输新值（Form.val 读的是 value）
+    function setupFavoriteSearchInput(el) {
+        if (!el || el._favoriteSearchBound) return;
+        el._favoriteSearchBound = true;
+        el.renderItem = function (row) {
+            var name = String(row == null ? '' : row);
+            return { key: name, value: name };
+        };
+        el.addEventListener('input', function () {
+            el.value = el.text;
+        });
+    }
+
+    function setupFavoriteSearchInputs() {
+        ['setCategoryFavorite', 'editFavorite', 'batchFavorite'].forEach(function (id) {
+            setupFavoriteSearchInput(document.getElementById(id));
+        });
+    }
+
     // 设置分类：单本 / 批量共用对话框，复用 batchUpdate，仅改 favorite
     function openSetCategory(books) {
         if (!books || !books.length) return;
@@ -519,6 +538,8 @@ window.pageOnLoad = function () {
 
 
     function bindEvents() {
+        setupFavoriteSearchInputs();
+
         var throttledSearch = $.throttle(reload, 1000);
 
         $('#searchForm').on('input change', 'mdui-text-field', function () {
