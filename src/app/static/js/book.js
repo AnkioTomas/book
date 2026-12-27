@@ -6,6 +6,7 @@
 window.pageLoadFiles = [
     'Toaster',
     'CardView',
+    'ChipGroup',
     'Form',
     'SearchInput',
     "FileUploader",
@@ -23,17 +24,30 @@ window.pageOnLoad = function () {
     var BOOK_EXTENSIONS = ['.epub', '.mobi', '.azw', '.azw3', '.pdf', '.txt', '.cbz'];
 
     var cardView = null;
-    var filterOptions = {};
+    var filterOptions = null;
+    var expandedFilters = {};
+    // 筛选面板的分组：key 是地址栏和接口的参数名，source 是 filters 接口的字段名
+    var FILTERS = [
+        { key: 'favorite', title: '分类', source: 'favorites' },
+        { key: 'series', title: '系列', source: 'groupNames' },
+        { key: 'category', title: '标签', source: 'categories' },
+        { key: 'author', title: '作者', source: 'authors' }
+    ];
+    // 不是真实分类名的 favorite 取值
+    var SPECIAL_FAVORITES = { unorganized: '未整理', empty: '无分类', incomplete: '缺失详情' };
+    var FILTER_PREVIEW = 12;
+    var SORTS = { '': '最近添加', recent: '最近阅读', name: '书名', author: '作者', progress: '阅读进度' };
+    var sort = localStorage.getItem('book-sort') || '';
+    var filterPanel = $('#filterPanel')[0];
+    var searchInput = $('#searchForm input')[0];
     var editDialog = $('#bookEditDialog')[0];
     var batchDialog = $('#batchEditDialog')[0];
     var setCategoryDialog = $('#setCategoryDialog')[0];
     var setCategoryTargets = [];
-    // 不是真实分类名的特殊 favorite 筛选值
-    var SPECIAL_FAVORITES = ['', 'empty', 'incomplete', 'unorganized'];
     var $metaFill = $('#metaFillPicker');
     var $zlibPicker = $('#zlibPicker');
     var $dragUpload = $('drag-upload');
-    var bookCtxCleanup = null;
+    var pageEvents = new AbortController();
     var editExtrasReady = false;
 
     var editingBook = null;
@@ -219,8 +233,140 @@ window.pageOnLoad = function () {
         });
     }
 
+    function listParams() {
+        return Object.assign($.url.getAllParams(), { sort: sort });
+    }
+
     function reload() {
-        cardView.reload($.url.getAllParams(), true);
+        cardView.reload(listParams(), true);
+    }
+
+    // 地址栏是筛选条件的唯一来源，界面只跟着它画
+    function onFilterChange() {
+        searchInput.value = $.url.getParam('search') || '';
+        renderFilters();
+        reload();
+    }
+
+    function setFilter(key, value) {
+        $.url.setParam(key, value);
+        onFilterChange();
+    }
+
+    function clearFilters() {
+        ['search', 'finished'].concat(FILTERS.map(function (f) { return f.key; })).forEach(function (key) {
+            $.url.setParam(key, '');
+        });
+        onFilterChange();
+    }
+
+    function filterLabel(key, value) {
+        return (key === 'favorite' && SPECIAL_FAVORITES[value]) || value;
+    }
+
+    function filterGroupHtml(group, keyword) {
+        var current = $.url.getParam(group.key);
+        var values = filterOptions[group.source];
+        if (group.key === 'favorite') values = values.concat(Object.keys(SPECIAL_FAVORITES));
+        // 「已读」有自己的标签页
+        if (group.key === 'category') values = values.filter(function (v) { return v !== '已读'; });
+
+        var matched = values.filter(function (v) {
+            return filterLabel(group.key, v).toLowerCase().indexOf(keyword) !== -1;
+        });
+        if (!matched.length) return '';
+
+        var folded = !keyword && !expandedFilters[group.key] && matched.length > FILTER_PREVIEW;
+        var shown = !folded ? matched : matched.filter(function (v, i) { return i < FILTER_PREVIEW || v === current; });
+
+        return '<h3>' + group.title + '</h3><div class="filter-options">' + shown.map(function (v) {
+            var hidden = group.key === 'favorite' && filterOptions.hiddenFavorites.indexOf(v) !== -1;
+            return '<button type="button" data-key="' + group.key + '" data-value="' + $.escapeHtml(v) + '" aria-pressed="' + (v === current) + '">'
+                + (hidden ? '<mdui-icon name="visibility_off"></mdui-icon>' : '')
+                + $.escapeHtml(filterLabel(group.key, v)) + '</button>';
+        }).join('')
+            + (folded ? '<button type="button" class="filter-expand" data-expand="' + group.key + '">全部 ' + matched.length + ' 个</button>' : '')
+            + '</div>';
+    }
+
+    function renderFilterPanel() {
+        var keyword = $(filterPanel).find('input').val().trim().toLowerCase();
+        $('#filterGroups').html(FILTERS.map(function (group) {
+            return filterGroupHtml(group, keyword);
+        }).join('') || '<p>没有匹配的条件</p>');
+    }
+
+    function renderFilters() {
+        $('#readTabs')[0].value = $.url.getParam('finished') || '';
+
+        var favorite = $.url.getParam('favorite');
+        $('#filterChips').html(FILTERS.map(function (group) {
+            var value = $.url.getParam(group.key);
+            if (!value) return '';
+            var label = $.escapeHtml(filterLabel(group.key, value));
+            return '<button type="button" class="book-chip" data-key="' + group.key + '" aria-label="移除筛选 ' + label + '">'
+                + '<span>' + label + '</span><mdui-icon name="close"></mdui-icon></button>';
+        }).join(''));
+
+        // 选了系列时默认按系列编号排
+        $('#sortLabel').text(!sort && $.url.getParam('series') ? '系列编号' : SORTS[sort]);
+
+        if (!filterOptions) return;
+        if (favorite && !SPECIAL_FAVORITES[favorite]) {
+            var hidden = filterOptions.hiddenFavorites.indexOf(favorite) !== -1;
+            $('#filterChips').append('<button type="button" class="book-quiet" data-hide="' + (hidden ? '0' : '1') + '">'
+                + '<mdui-icon name="' + (hidden ? 'visibility' : 'visibility_off') + '--outlined"></mdui-icon>'
+                + (hidden ? '取消隐藏此分类' : '隐藏此分类') + '</button>');
+        }
+        renderFilterPanel();
+    }
+
+    function loadFilters() {
+        $.request.get('/index/book/filters', {}, function (res) {
+            if (res.code !== 200) return;
+            filterOptions = res.data;
+            renderFilters();
+        });
+    }
+
+    function renderSort() {
+        $('#sortMenu').html(Object.keys(SORTS).map(function (key) {
+            return '<mdui-menu-item data-sort="' + key + '"' + (key === sort ? ' end-icon="check"' : '') + '>' + SORTS[key] + '</mdui-menu-item>';
+        }).join(''));
+    }
+
+    function setView(list) {
+        $('#bookTable')[0].classList.toggle('list', list);
+        $('#btnView').attr('aria-label', list ? '切换到封面视图' : '切换到列表视图')
+            .find('mdui-icon').attr('name', list ? 'grid_view' : 'view_list');
+        localStorage.setItem('book-view', list ? 'list' : '');
+    }
+
+    // 面板跟着按钮右对齐；手机上由 CSS 固定在底部，这两个值不生效
+    function placeFilterPanel() {
+        var r = $('#btnFilter')[0].getBoundingClientRect();
+        filterPanel.style.setProperty('--panel-top', r.bottom + 8 + 'px');
+        filterPanel.style.setProperty('--panel-right', document.documentElement.clientWidth - r.right + 'px');
+    }
+
+    function togglePick(row) {
+        var selected = cardView.getSelectedRows();
+        cardView.setSelected(selected.includes(row)
+            ? selected.filter(function (b) { return b !== row; })
+            : selected.concat(row));
+    }
+
+    function downloadBook(book) {
+        window.open('/index/book/file?filename=' + encodeURIComponent(book.filename), '_blank', 'noopener');
+    }
+
+    function editBook(book) {
+        editingBook = book;
+        editDialog.open();
+        editDialog.setValue(book);
+        var fav = document.getElementById('editFavorite');
+        if (fav) fav.setValue(book.favorite || '', book.favorite || '');
+        syncEditFormExtras();
     }
 
     function requireSelected(warnMsg) {
@@ -348,44 +494,24 @@ window.pageOnLoad = function () {
             name ? '正在设置分类…' : '正在清空分类…');
     }
 
-    // 隐藏 / 取消隐藏当前分类（仅在进入某个具体分类时显示按钮）
-    function initCategoryHiddenToggle() {
-        var current = $.url.getParam('favorite') || '';
-        var $btn = $('#btnToggleCategoryHidden');
-        if (SPECIAL_FAVORITES.indexOf(current) !== -1) {
-            $btn.hide();
-            return;
-        }
-        var hidden = (filterOptions.hiddenFavorites || []).indexOf(current) !== -1;
-        $btn.attr('icon', hidden ? 'visibility' : 'visibility_off')
-            .text(hidden ? '取消隐藏此分类' : '隐藏此分类')
-            .show();
-        $btn.off('click').on('click', function () {
-            var toHide = !hidden;
-            var doIt = function () {
-                $("body").showLoading(toHide ? '正在隐藏分类…' : '正在取消隐藏…');
-                $.request.postForm('/index/book/categoryHidden', { name: current, hidden: toHide ? '1' : '0' }, function (res) {
-                    $("body").closeLoading();
-                    if (res.code !== 200) return $.toaster.error(res.msg || '操作失败');
-                    $.toaster.success(res.msg);
-                    var list = filterOptions.hiddenFavorites || [];
-                    if (toHide) {
-                        list.push(current);
-                    } else {
-                        list = list.filter(function (n) { return n !== current; });
-                    }
-                    filterOptions.hiddenFavorites = list;
-                    initCategoryHiddenToggle();
-                }, function () {
-                    $("body").closeLoading();
-                    $.toaster.error('请求失败');
-                });
-            };
-            if (toHide) {
-                confirm('隐藏后，分类「' + $.escapeHtml(current) + '」下的书不会出现在「全部书籍」等列表中，进入该分类仍可查看，可随时取消隐藏。', '隐藏分类', doIt);
-            } else {
-                doIt();
-            }
+    function setCategoryHidden(name, hide) {
+        $("body").showLoading(hide ? '正在隐藏分类…' : '正在取消隐藏…');
+        $.request.postForm('/index/book/categoryHidden', { name: name, hidden: hide ? '1' : '0' }, function (res) {
+            $("body").closeLoading();
+            if (res.code !== 200) return $.toaster.error(res.msg || '操作失败');
+            $.toaster.success(res.msg);
+            loadFilters();
+        }, function () {
+            $("body").closeLoading();
+            $.toaster.error('请求失败');
+        });
+    }
+
+    // books 为空时清理全库
+    function cleanAuthors(books) {
+        var scope = books ? '选中的 ' + books.length + ' 本' : '书库全部书籍';
+        confirm('将去掉' + scope + '作者名中的国籍前缀，例如 [日]、（美）、(英)、【法】。', '清理作者国籍前缀', function () {
+            batchRequest('/index/book/cleanAuthors', books ? { ids: bookIds(books) } : {}, '正在清理作者名…');
         });
     }
 
@@ -416,8 +542,7 @@ window.pageOnLoad = function () {
                     chunkSize: 1024 * 1024 * 2,
                     onSuccess: function (res) {
                         $.request.postForm("/index/upload/publish", {
-                            name: res.data,
-                            series: $("mdui-select[name=series]").val()
+                            name: res.data
                         }, function (ret) {
                             ret.code === 200 ? onOneDone() : onOneFailed(file, ret.msg);
                         }, function () {
@@ -437,100 +562,93 @@ window.pageOnLoad = function () {
             x: x,
             y: y,
             actions: [
-                {
-                    text: '下载',
-                    icon: 'download',
-                    action: function () {
-                        var filename = String(book.filename || '').trim();
-                        if (!filename) return $.toaster.warn('文件名缺失，无法下载');
-                        window.open('/index/book/file?filename=' + encodeURIComponent(filename), '_blank', 'noopener');
-                    }
-                },
-                {
-                    text: '编辑',
-                    icon: 'edit',
-                    action: function () {
-                        editingBook = book;
-                        editDialog.open();
-                        editDialog.setValue(book);
-                        var fav = document.getElementById('editFavorite');
-                        if (fav) fav.setValue(book.favorite || '', book.favorite || '');
-                        syncEditFormExtras();
-                    }
-                },
+                { text: '编辑', icon: 'edit--outlined', action: function () { editBook(book); } },
                 {
                     text: '设置分类',
-                    icon: 'topic',
+                    icon: 'folder--outlined',
                     action: function () {
                         // 若当前有多选且包含该书，则对所有选中项设置
-                        var selected = cardView.getSelectedRows() || [];
-                        var inSel = selected.some(function (b) { return b.id === book.id; });
-                        openSetCategory(inSel && selected.length > 1 ? selected : [book]);
+                        var selected = cardView.getSelectedRows();
+                        openSetCategory(selected.includes(book) ? selected : [book]);
                     }
                 },
-                { text: 'AI 识别', icon: 'auto_awesome', action: function () { aiIdentifyRun([book]); } },
-                { text: 'AI 分类', icon: 'label', action: function () { aiClassifyRun([book]); } },
+                {
+                    text: book.hasReadTag ? '标记未读' : '标记已读',
+                    icon: book.hasReadTag ? 'radio_button_unchecked' : 'check',
+                    action: function () { batchReadState([book], !book.hasReadTag); }
+                },
+                { text: 'AI 识别', icon: 'auto_awesome--outlined', action: function () { aiIdentifyRun([book]); } },
+                { text: 'AI 分类', icon: 'label--outlined', action: function () { aiClassifyRun([book]); } },
+                { text: '从文档元数据同步', icon: 'sync', action: function () { syncCover(book); } },
+                { text: '下载', icon: 'download', action: function () { downloadBook(book); } },
                 {
                     text: '删除',
-                    icon: 'delete',
+                    icon: 'delete--outlined',
                     danger: true,
                     action: function () {
                         confirm('确定要删除这本书籍吗？', '删除', function () { batchDelete([book]); });
                     }
-                },
-                { type: 'divider' },
-                { text: '从文档元数据同步', icon: 'sync', action: function () { syncCover(book); } },
-                {
-                    text: book.hasReadTag ? '标记未读' : '标记已读',
-                    icon: book.hasReadTag ? 'radio_button_unchecked' : 'task_alt',
-                    action: function () { batchReadState([book], !book.hasReadTag); }
                 }
             ]
         });
     }
 
-    function initBookContextMenu() {
-        var $cards = $(cardView.cardsContainer);
-        var $root = $(cardView.cardsContainer.closest('#container') || cardView.cardsContainer);
+    function initBookGestures() {
+        var cards = cardView.cardsContainer;
+        var signal = pageEvents.signal;
         var pressTimer = null;
+        var held = false;
 
-        function bookFromItem($item) {
-            var index = $item.attr('data-index');
-            if (index === undefined || index === '') return null;
-            return cardView.getRow(Number(index));
+        function bookOf(e) {
+            var item = e.target.closest('.card-view-item');
+            return item && cardView.getRow(Number(item.dataset.index));
         }
 
-        $cards.on('contextmenu.bookCtx', '.card-view-item', function (e) {
-            var book = bookFromItem($(this));
+        cards.addEventListener('click', function (e) {
+            var button = e.target.closest('.book-actions button');
+            if (!button) return;
+            var r = button.getBoundingClientRect();
+            showBookMenu(bookOf(e), r.left, r.bottom + 6);
+        });
+
+        cards.addEventListener('contextmenu', function (e) {
+            var book = bookOf(e);
             if (!book) return;
             e.preventDefault();
-            e.stopPropagation();
-            var oe = e.originalEvent || e;
-            showBookMenu(book, oe.clientX, oe.clientY);
+            // 安卓长按也会触发，长按归多选
+            if (e.pointerType !== 'touch') showBookMenu(book, e.clientX, e.clientY);
         });
 
-        $cards.on('touchstart.bookCtx', '.card-view-item', function () {
-            var $item = $(this);
+        cards.addEventListener('keydown', function (e) {
+            if (e.key === 'Enter' && e.target.matches('.card-view-item')) e.target.click();
+        });
+
+        // 手机：长按进入多选，之后点一下就是选
+        cards.addEventListener('touchstart', function (e) {
+            var book = bookOf(e);
+            held = false;
+            clearTimeout(pressTimer);
+            if (!book) return;
             pressTimer = setTimeout(function () {
-                var book = bookFromItem($item);
-                if (!book) return;
-                var el = $item.find('book-card')[0] || $item[0];
-                var r = el.getBoundingClientRect();
-                showBookMenu(book, r.left + r.width / 2, r.top + r.height / 2);
-            }, 500);
+                held = true;
+                togglePick(book);
+                if (navigator.vibrate) navigator.vibrate(12);
+            }, 420);
+        }, { passive: true });
+        ['touchmove', 'touchend', 'touchcancel'].forEach(function (type) {
+            cards.addEventListener(type, function (e) {
+                clearTimeout(pressTimer);
+                // 松手后的 click 会把刚选中的书又点掉
+                if (type === 'touchend' && held) e.preventDefault();
+            });
         });
 
-        $root.on('touchend.bookCtx touchmove.bookCtx', function () {
-            clearTimeout(pressTimer);
-        });
-
-        bookCtxCleanup = function () {
-            clearTimeout(pressTimer);
-            $cards.off('.bookCtx');
-            $root.off('.bookCtx');
-            // 只关菜单，不 destroy 全局单例：pjax 回来时 ContextMenu.js 不会重跑
-            if (window.contextMenuInstance) window.contextMenuInstance.hide();
-        };
+        // 捕获阶段先判断：等菜单自己关掉再看，就分不清这次 Esc 是关菜单还是取消选择
+        window.addEventListener('keydown', function (e) {
+            if (e.key !== 'Escape' || !cardView.getSelectedRows().length) return;
+            if (document.querySelector('mdui-dialog[open], mdui-dropdown[open], .context-menu, #filterPanel:popover-open')) return;
+            cardView.clearSelection();
+        }, { capture: true, signal: signal });
     }
 
     function syncWebdav() {
@@ -548,17 +666,65 @@ window.pageOnLoad = function () {
         });
     }
 
-
-
     function bindEvents() {
         setupFavoriteSearchInputs();
 
         // 只听 input：失焦还会触发 change，会把刚翻的页重置回第一页
         // 用原生监听：$.on 会写 event.data，而原生输入框的 InputEvent.data 只读，会抛错
-        $('#searchForm input')[0].addEventListener('input', function () {
-            $.url.setParam(this.name, this.value);
+        searchInput.addEventListener('input', function () {
+            $.url.setParam('search', this.value);
             debouncedSearch();
         });
+
+        $('#readTabs').on('change', function () {
+            setFilter('finished', this.value);
+        });
+
+        $('#filterChips').on('click', '[data-key]', function () {
+            setFilter($(this).attr('data-key'), '');
+        });
+
+        $('#filterChips').on('click', '[data-hide]', function () {
+            var name = $.url.getParam('favorite');
+            if ($(this).attr('data-hide') === '0') return setCategoryHidden(name, false);
+            confirm('隐藏后，分类「' + $.escapeHtml(name) + '」下的书不会出现在书库列表中，筛选该分类仍可查看，可随时取消隐藏。', '隐藏分类', function () {
+                setCategoryHidden(name, true);
+            });
+        });
+
+        filterPanel.addEventListener('beforetoggle', function (e) {
+            if (e.newState !== 'open') return;
+            placeFilterPanel();
+            // 编辑书籍会产生新的分类和标签，每次打开都取最新的
+            loadFilters();
+        });
+        $(filterPanel).find('input')[0].addEventListener('input', renderFilterPanel);
+
+        $('#filterGroups').on('click', '[data-key]', function () {
+            var pressed = $(this).attr('aria-pressed') === 'true';
+            setFilter($(this).attr('data-key'), pressed ? '' : $(this).attr('data-value'));
+        });
+        $('#filterGroups').on('click', '[data-expand]', function () {
+            expandedFilters[$(this).attr('data-expand')] = true;
+            renderFilterPanel();
+        });
+
+        $('#sortMenu').on('click', '[data-sort]', function () {
+            sort = $(this).attr('data-sort');
+            localStorage.setItem('book-sort', sort);
+            renderSort();
+            onFilterChange();
+        });
+
+        $('#btnView').on('click', function () {
+            setView(!$('#bookTable').hasClass('list'));
+        });
+
+        $('#btnPickAll').on('click', function () { cardView.selectAll(); });
+        $('#btnPickNone').on('click', function () { cardView.clearSelection(); });
+        $('#btnPickedEdit').on('click', function () { editBook(cardView.getSelectedRows()[0]); });
+        $('#btnPickedDownload').on('click', function () { downloadBook(cardView.getSelectedRows()[0]); });
+        $('#btnPickedSync').on('click', function () { syncCover(cardView.getSelectedRows()[0]); });
 
         $('#btnAdd').on('click', function () {
             var input = document.createElement('input');
@@ -575,36 +741,12 @@ window.pageOnLoad = function () {
             if (!$zlibPicker.length || typeof $zlibPicker[0].open !== 'function') {
                 return $.toaster.error('Z站组件未加载');
             }
-            var preset = $('#searchForm input').val().trim();
-            $zlibPicker[0].open(preset);
+            $zlibPicker[0].open(searchInput.value.trim());
         });
         $('#btnSync').on('click', syncWebdav);
 
-        $('#btnCleanAuthors').on('click', function () {
-            var selected = cardView.getSelectedRows();
-            var hasSel = selected && selected.length;
-            var tip = hasSel
-                ? '将对选中的 ' + selected.length + ' 本去掉作者名中的国籍前缀，例如 [日]、（美）、(英)、【法】。'
-                : '未选中书籍时，将对书库全部书籍清理作者国籍前缀，例如 [日]、（美）、(英)、【法】。';
-            confirm(tip, '清理作者国籍前缀', function () {
-                var payload = hasSel
-                    ? { ids: JSON.stringify(selected.map(function (b) { return b.id; })) }
-                    : {};
-                $("body").showLoading("正在清理作者名...");
-                $.request.postForm('/index/book/cleanAuthors', payload, function (res) {
-                    $("body").closeLoading();
-                    if (res.code === 200) {
-                        $.toaster.success(res.msg);
-                        cardView.reload(true);
-                    } else {
-                        $.toaster.error(res.msg || '清理失败');
-                    }
-                }, function () {
-                    $("body").closeLoading();
-                    $.toaster.error('清理请求失败');
-                });
-            });
-        });
+        $('#btnCleanAllAuthors').on('click', function () { cleanAuthors(null); });
+        $('#btnBatchCleanAuthors').on('click', function () { cleanAuthors(cardView.getSelectedRows()); });
 
         $('#btnRemoveDuplicates').on('click', function () {
             confirm(
@@ -641,18 +783,18 @@ window.pageOnLoad = function () {
 
         $('#btnBatchAiFillMissing').on('click', function () {
             var selected = cardView.getSelectedRows();
-            if (selected && selected.length) {
-                confirm(
-                    '将对选中的 ' + selected.length + ' 本仅补全空字段（作者、简介、分类、标签），已有内容不覆盖。',
-                    'AI 填充缺失',
-                    function () { aiIdentifyRun(selected, true); }
-                );
-                return;
-            }
             confirm(
-                '未选中书籍时，将对书库中全部「缺失详情」的书执行 AI 填充（仅补空字段）。可在任务面板查看进度。',
+                '将对选中的 ' + selected.length + ' 本仅补全空字段（作者、简介、分类、标签），已有内容不覆盖。',
                 'AI 填充缺失',
-                function () { aiFillIncompleteAll(); }
+                function () { aiIdentifyRun(selected, true); }
+            );
+        });
+
+        $('#btnFillAll').on('click', function () {
+            confirm(
+                '将对书库中全部「缺失详情」的书执行 AI 填充（仅补空字段）。可在任务面板查看进度。',
+                'AI 填充缺失',
+                aiFillIncompleteAll
             );
         });
 
@@ -792,67 +934,81 @@ window.pageOnLoad = function () {
         }
     }
 
-    $.request.get('/index/book/filters', {}, function (res) {
-        if (res.code !== 200) return;
-
-        filterOptions = res.data;
-
-        var filterMap = { series: 'groupNames', category: 'categories', favorite: 'favorites' };
-        Object.keys(filterMap).forEach(function (name) {
-            var items = filterOptions[filterMap[name]] || [];
-            var $select = $('mdui-select[name="' + name + '"]');
-            items.forEach(function (item) {
-                var safe = $.escapeHtml(item);
-                $select.append('<mdui-menu-item value="' + safe + '">' + safe + '</mdui-menu-item>');
-            });
-        });
-
-        var $finished = $('mdui-select[name="finished"]');
-        var finishedVal = $.url.getParam('finished');
-        if ($finished.length && finishedVal !== null && finishedVal !== '') {
-            $finished[0].value = finishedVal;
+    class BookShelf extends CardView {
+        renderCards() {
+            super.renderCards();
+            $('#bookCount').text(this.totalRecords + ' 本');
+            this.page.style.display = this.totalRecords > this.config.pageSizes[0] ? '' : 'none';
         }
 
-        cardView = new CardView("#bookTable");
-        $('#bookTable .card-view-select-all').attr('icon', 'select_all');
-        $('#bookTable .card-view-clear-all').attr('icon', 'close');
-        cardView.load({
-            params: $.url.getAllParams(),
-            uri: "/index/book/list",
-            cardWidth: "180px",
-            template: '<div class="book-card-content p-2">{{bookCard}}</div>',
-            columns: [{
-                field: "bookCard",
-                formatter: function (value, row) { return BookCard.formatRow(row); }
-            }],
-            events: { onCardClick: openReader },
-            empty_msg: "暂无书籍数据",
-            page: true,
-            pageSizes: [24, 48, 96, 192, 384, 768],
-            selectable: true
-        });
+        buildCard(row, index) {
+            var card = super.buildCard(row, index);
+            card.tabIndex = 0;
+            card.setAttribute('aria-label', row.bookName + '，' + row.author);
+            card.querySelector('mdui-checkbox').setAttribute('aria-label', '选择《' + row.bookName + '》');
+            return card;
+        }
 
-        initBookContextMenu();
-        bindEvents();
-        initCategoryHiddenToggle();
-    });
+        renderEmpty() {
+            var filtered = Object.keys($.url.getAllParams()).some(function (key) { return key !== 'page' && key !== 'size'; });
+            this.cardsContainer.innerHTML = filtered
+                ? '<div class="book-empty"><b>没有找到这样的书</b>换个关键词，或者清掉筛选条件<br><button type="button">清除条件</button></div>'
+                : '<div class="book-empty"><b>书库还是空的</b>点右上角「添加」，或者把文件拖进来</div>';
+            $(this.cardsContainer).find('button').on('click', clearFilters);
+        }
 
-    // 侧栏切分类不会重载页面，列表和「隐藏此分类」都要跟着地址栏走
-    function onFilterChange() {
-        reload();
-        initCategoryHiddenToggle();
+        // CardView 每次选中变化都会调用
+        updateSelectionBarState() {
+            var count = this.selectData.length;
+            this.cardsContainer.classList.toggle('picking', count > 0);
+            var dock = $('#bookDock')[0].classList;
+            dock.toggle('show', count > 0);
+            dock.toggle('single', count === 1);
+            // 收起动画期间保留原来的数字
+            if (count) $('#pickedCount').text('已选 ' + count + ' 本');
+        }
     }
 
+    cardView = new BookShelf('#bookTable');
+    cardView.load({
+        params: listParams(),
+        uri: '/index/book/list',
+        template: '{{bookCard}}',
+        columns: [{
+            field: 'bookCard',
+            formatter: function (value, row) { return bookCardHtml(row); }
+        }],
+        events: {
+            onCardClick: function (row) {
+                cardView.getSelectedRows().length ? togglePick(row) : openReader(row);
+            }
+        },
+        pageSizes: [24, 48, 96, 192, 384, 768],
+        selectable: true
+    });
+
+    searchInput.value = $.url.getParam('search') || '';
+    setView(localStorage.getItem('book-view') === 'list');
+    renderSort();
+    renderFilters();
+    loadFilters();
+    initBookGestures();
+    bindEvents();
+
+    // 点侧栏「书库」不会重载页面，只会清掉地址栏参数
     $.emitter.on('pjax:prevented', onFilterChange);
 
     window.pageOnUnLoad = function () {
         $.emitter.off('pjax:prevented', onFilterChange);
         debouncedSearch.cancel();
-        if (bookCtxCleanup) bookCtxCleanup();
-        if (cardView) cardView.destroy();
+        pageEvents.abort();
+        // 只关菜单，不 destroy 全局单例：pjax 回来时 ContextMenu.js 不会重跑
+        window.contextMenuInstance.hide();
+        cardView.destroy();
         if ($dragUpload.length) $dragUpload[0].destroy();
         if ($metaFill.length && $metaFill[0].destroy) $metaFill[0].destroy();
         if ($zlibPicker.length && $zlibPicker[0].destroy) $zlibPicker[0].destroy();
+        $('#readTabs').off();
         $('[id^="btn"]').off();
         $(editDialog).off();
         $(setCategoryDialog).off();

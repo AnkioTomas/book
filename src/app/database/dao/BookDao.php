@@ -23,11 +23,12 @@ class BookDao extends Dao
      * @param  string $series   系列筛选
      * @param  string $category 标签筛选（category 字段）
      * @param  string $favorite 分类筛选（favorite）；empty=无分类；incomplete=缺失详情；unorganized=根目录文件
-     * @param  string $finished 已读筛选：1=已读，0=未读
+     * @param  string $finished 已读筛选：1=已读，0=没读完，reading=在读（有进度），new=未读（没进度）
      * @param  string $author   作者筛选（精确匹配）
+     * @param  string $sort     recent=最近阅读，name=书名，author=作者，progress=阅读进度；其余按入库时间（选了系列则按系列编号）
      * @return array  ['total' => int, 'list' => BookModel[]]
      */
-    public function getList(int $page = 1, int $limit = 20, string $search = '', string $series = '', string $category = '', string $favorite = '', string $finished = '', string $author = ''): array
+    public function getList(int $page = 1, int $limit = 20, string $search = '', string $series = '', string $category = '', string $favorite = '', string $finished = '', string $author = '', string $sort = ''): array
     {
         $where = [];
 
@@ -73,17 +74,49 @@ class BookDao extends Dao
         }
 
         // 筛选：已读（标签行「已读」）
+        $read = "CONCAT(CHAR(10), IFNULL(category, ''), CHAR(10)) LIKE CONCAT('%', CHAR(10), '已读', CHAR(10), '%')";
         if ($finished === '1') {
-            $where[] = "CONCAT(CHAR(10), IFNULL(category, ''), CHAR(10)) LIKE CONCAT('%', CHAR(10), '已读', CHAR(10), '%')";
-        } elseif ($finished === '0') {
-            $where[] = "NOT (CONCAT(CHAR(10), IFNULL(category, ''), CHAR(10)) LIKE CONCAT('%', CHAR(10), '已读', CHAR(10), '%'))";
+            $where[] = $read;
+        } elseif (in_array($finished, ['0', 'reading', 'new'], true)) {
+            $where[] = "NOT ($read)";
         }
 
-        $result = $this->getAll([], $where, $page, $limit, $orderBy);
+        // 在读 / 未读再看进度。空数组拼不出合法的 IN ()，用空文件名占位
+        if ($finished === 'reading' || $finished === 'new') {
+            $where[] = 'filename ' . ($finished === 'new' ? 'NOT ' : '') . 'IN (:started)';
+            $where[':started'] = array_keys(ReadingProgressDao::getInstance()->getStarted()) ?: [''];
+        }
+
+        // 进度在另一张表，中文要按拼音排，SQL 都做不到：取出排序要用的列，在内存里排
+        $progress = $sort === '' ? [] : ReadingProgressDao::getInstance()->getStarted();
+        // GB18030 的常用汉字按拼音编码
+        $pinyin = static fn (string $text): string => mb_convert_encoding(mb_strtolower($text), 'GB18030');
+        $sortKey = match ($sort) {
+            'recent' => static fn (BookModel $b) => -($progress[$b->filename]->timestamp ?? 0),
+            'name' => static fn (BookModel $b) => $pinyin($b->bookName),
+            'author' => static fn (BookModel $b) => [$b->author === '', $pinyin($b->author), $pinyin($b->bookName)],
+            'progress' => static fn (BookModel $b) => $b->hasFinishedTag() ? -100 : -($progress[$b->filename]->percent ?? 0),
+            default => null,
+        };
+
+        if ($sortKey === null) {
+            $result = $this->getAll([], $where, $page, $limit, $orderBy);
+            return [
+                'total' => $result['total'],
+                'list' => $result['data']
+            ];
+        }
+
+        // usort 是稳定排序，键相同的书保持入库时间倒序
+        $books = $this->select('id', 'filename', 'bookName', 'author', 'category')
+            ->where($where)
+            ->orderBy('addTime', 'DESC')
+            ->commit();
+        usort($books, static fn (BookModel $a, BookModel $b) => $sortKey($a) <=> $sortKey($b));
 
         return [
-            'total' => $result['total'],
-            'list' => $result['data']
+            'total' => count($books),
+            'list' => $this->getByIds(array_column(array_slice($books, ($page - 1) * $limit, $limit), 'id')),
         ];
     }
 
@@ -327,7 +360,7 @@ class BookDao extends Dao
             return [];
         }
         return $this->select()
-            ->where(['filename in (:in)', ':in' => implode(',', $filenames)])
+            ->where(['filename in (:in)', ':in' => $filenames])
             ->commit();
     }
 

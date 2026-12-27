@@ -36,9 +36,8 @@ class ReadingProgressDao extends Dao
         if (empty($filenames)) {
             return [];
         }
-        $in = implode(',', $filenames);
         return $this->select()
-            ->where(['filename in (:in)', ':in' => $in])
+            ->where(['filename in (:in)', ':in' => $filenames])
             ->commit();
     }
 
@@ -54,6 +53,16 @@ class ReadingProgressDao extends Dao
             ->orderBy('timestamp', 'DESC')
             ->limit($limit)
             ->commit();
+    }
+
+    /**
+     * 读过的书：文件名 => 进度。
+     *
+     * @return array<string, ReadingProgressModel>
+     */
+    public function getStarted(): array
+    {
+        return array_column($this->select()->where(['percent > 0'])->commit(), null, 'filename');
     }
 
     public function updateItem(ReadingProgressModel $progress)

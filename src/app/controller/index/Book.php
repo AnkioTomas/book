@@ -50,7 +50,7 @@ class Book extends ApiController
 
     /**
      * 获取书籍列表（支持分页、搜索、筛选）
-     * GET /book/list?page=1&pageSize=20&search=xxx&series=xxx&category=xxx&favorite=xxx&author=xxx&finished=1|0
+     * GET /book/list?page=1&pageSize=20&search=xxx&series=xxx&category=xxx&favorite=xxx&author=xxx&finished=1|0|reading|new&sort=recent|name|author|progress
      */
     public function list(): Response
     {
@@ -62,8 +62,9 @@ class Book extends ApiController
         $favorite = trim($this->request->get('favorite', ''));
         $finished = trim($this->request->get('finished', ''));
         $author = trim($this->request->get('author', ''));
+        $sort = trim($this->request->get('sort', ''));
 
-        $result = BookDao::getInstance()->getList($page, $limit, $search, $series, $category, $favorite, $finished, $author);
+        $result = BookDao::getInstance()->getList($page, $limit, $search, $series, $category, $favorite, $finished, $author, $sort);
         $books = $result['list'];
         $filenames = [];
         foreach ($books as $book) {

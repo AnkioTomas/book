@@ -18,9 +18,12 @@ use nova\framework\http\Response;
  */
 class Douban extends ApiController
 {
+    /** 默认封面的纸色 => 字色 */
     private const array COVER_COLORS = [
-        '#8b2e3a', '#3b5a80', '#2b2b2b', '#5e6b73',
-        '#6b4226', '#9e3a6e', '#2e6b4e', '#c47a2c',
+        ['#e9e6df', '#3b372f'],
+        ['#dfe5e8', '#2d3940'],
+        ['#e6e1e8', '#3d3442'],
+        ['#e0e7de', '#2f3b2e'],
     ];
 
     /**
@@ -93,27 +96,25 @@ class Douban extends ApiController
     }
 
     /**
-     * 无封面时的默认封面：书名哈希定底色，竖排书名，底部作者。
+     * 无封面时的默认封面：书名哈希定纸色，只排书名和作者，不和真封面抢眼。
      */
     private function defaultCover(string $title, string $author): Response
     {
-        $color = self::COVER_COLORS[crc32($title) % count(self::COVER_COLORS)];
+        [$paper, $ink] = self::COVER_COLORS[crc32($title) % count(self::COVER_COLORS)];
         $len = mb_strlen($title);
-        $size = $len <= 5 ? 44 : ($len <= 12 ? 34 : 26);
+        $size = $len <= 8 ? 36 : ($len <= 16 ? 28 : ($len <= 28 ? 22 : 18));
         $title = htmlspecialchars($title, ENT_XML1 | ENT_QUOTES);
-        $author = htmlspecialchars(mb_strimwidth($author, 0, 24, '…'), ENT_XML1 | ENT_QUOTES);
-        $font = "'PingFang SC','Microsoft YaHei','Noto Sans CJK SC',sans-serif";
+        $author = htmlspecialchars(mb_strimwidth($author, 0, 28, '…'), ENT_XML1 | ENT_QUOTES);
+        $serif = "'Songti SC','STSong','Noto Serif CJK SC','SimSun',serif";
+        $sans = "'PingFang SC','Microsoft YaHei','Noto Sans CJK SC',sans-serif";
 
         $svg = <<<SVG
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 400">
-<rect width="300" height="400" fill="{$color}"/>
-<rect x="16" y="16" width="268" height="368" fill="none" stroke="#f5ecd7" stroke-opacity=".8" stroke-width="1.5"/>
-<foreignObject x="30" y="68" width="240" height="252">
-<div xmlns="http://www.w3.org/1999/xhtml" style="display:flex;justify-content:center;height:100%;overflow:hidden">
-<div style="writing-mode:vertical-rl;max-height:100%;font:{$size}px/1.2 {$font};letter-spacing:6px;color:#fff">{$title}</div>
-</div>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 420">
+<rect width="300" height="420" fill="{$paper}"/>
+<foreignObject x="28" y="36" width="244" height="320">
+<div xmlns="http://www.w3.org/1999/xhtml" style="max-height:320px;overflow:hidden;font:700 {$size}px/1.32 {$serif};color:{$ink};overflow-wrap:anywhere;word-break:break-word">{$title}<div style="width:32px;height:2px;margin-top:14px;background:{$ink};opacity:.5"></div></div>
 </foreignObject>
-<text x="150" y="360" text-anchor="middle" font-family="{$font}" font-size="16" fill="#fff" fill-opacity=".85">{$author}</text>
+<text x="30" y="388" font-family="{$sans}" font-size="17" fill="{$ink}" fill-opacity=".8">{$author}</text>
 </svg>
 SVG;
 
