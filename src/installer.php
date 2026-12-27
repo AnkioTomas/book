@@ -116,7 +116,7 @@ EOT,
                 'login.systemName' => [
                     'title' => '系统名称',
                     'type' => 'input',
-                    'default' => '我的书库',
+                    'default' => '月读书库',
                     'required' => true,
                     'desc' => '显示在页面标题与登录页',
                 ],

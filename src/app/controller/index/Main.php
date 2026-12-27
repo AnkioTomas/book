@@ -182,7 +182,7 @@ class Main extends BaseViewController
             'brandLogo' => '/static/icons/android-chrome-192x192.png',
             'appVersion' => $version !== '' ? 'v' . $version : '',
             // 首次访问写入 localStorage；已选过色源的用户不受影响
-            'defaultColor' => (string)(config('ui.default_color') ?: '#5DA2FF'),
+            'defaultColor' => (string)(config('ui.default_color') ?: '#589BF9'),
         ];
     }
 }

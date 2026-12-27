@@ -47,7 +47,7 @@ return array(
     array(
         'allowedLoginCount' => 1,
         'loginCallback' => '/',
-        'systemName' => '我的书库',
+        'systemName' => '月读书库',
         'ssoEnable' => false,
     ),
     'webdav' =>
@@ -87,5 +87,10 @@ return array(
     ),
     'ext' =>
     array(
+    ),
+    // 后台 Material You 默认色源（仅用户从未选过色源时生效）
+    'ui' =>
+    array(
+        'default_color' => '#589BF9',
     ),
 );
