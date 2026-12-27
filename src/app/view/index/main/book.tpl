@@ -472,9 +472,6 @@
                 提示：只填写需要批量设置的字段，留空的字段不会被修改
             </div>
         </form>
-
-        <mdui-button slot="action" variant="text" onclick="this.closest('mdui-dialog').open = false">取消</mdui-button>
-        <mdui-button slot="action" variant="filled" id="btnBatchSubmit">批量更新</mdui-button>
     </mdui-dialog-form>
 
     <!-- 设置分类对话框（单本 / 批量共用） -->
@@ -495,10 +492,8 @@
             <div class="body-small text-on-surface-variant">
                 提示：只修改分类，不影响标签；如需移除分类请点「清空分类」
             </div>
+            <mdui-button class="mt-3" variant="tonal" id="btnClearCategory">清空分类</mdui-button>
         </form>
-
-        <mdui-button slot="action" variant="text" onclick="this.closest('mdui-dialog').open = false">取消</mdui-button>
-        <mdui-button slot="action" variant="tonal" id="btnClearCategory">清空分类</mdui-button>
     </mdui-dialog-form>
 
     <drag-upload

@@ -37,6 +37,7 @@ window.pageOnLoad = function () {
     var editExtrasReady = false;
 
     var editingBook = null;
+    var debouncedSearch = $.debounce(reload, 300);
 
     function coverPreviewSrc(url) {
         url = String(url || '').trim();
@@ -389,13 +390,22 @@ window.pageOnLoad = function () {
     }
 
     function uploadBatch(files) {
-        var total = files.length, count = 0;
+        var total = files.length, count = 0, failed = 0;
 
         function onOneDone() {
-            if (++count === total) {
+            if (++count < total) return;
+            if (failed) {
+                $.toaster.warn('上传结束：成功 ' + (total - failed) + ' 个，失败 ' + failed + ' 个');
+            } else {
                 $.toaster.success(total + ' 个文件上传完成');
-                cardView.reload(true);
             }
+            cardView.reload(true);
+        }
+
+        function onOneFailed(file, msg) {
+            failed++;
+            $.toaster.error(file.name + ': ' + (msg || '上传失败'));
+            onOneDone();
         }
 
         for (var i = 0; i < files.length; i++) {
@@ -408,11 +418,14 @@ window.pageOnLoad = function () {
                         $.request.postForm("/index/upload/publish", {
                             name: res.data,
                             series: $("mdui-select[name=series]").val()
-                        }, onOneDone);
+                        }, function (ret) {
+                            ret.code === 200 ? onOneDone() : onOneFailed(file, ret.msg);
+                        }, function () {
+                            onOneFailed(file, '入库请求失败');
+                        });
                     },
                     onError: function (msg) {
-                        $.toaster.error(file.name + ': ' + (msg || '上传失败'));
-                        onOneDone();
+                        onOneFailed(file, msg);
                     }
                 });
             })(files[i]);
@@ -540,11 +553,10 @@ window.pageOnLoad = function () {
     function bindEvents() {
         setupFavoriteSearchInputs();
 
-        var throttledSearch = $.throttle(reload, 1000);
-
-        $('#searchForm').on('input change', 'mdui-text-field', function () {
+        // 只听 input：失焦还会触发 change，会把刚翻的页重置回第一页
+        $('#searchForm').on('input', 'mdui-text-field', function () {
             $.url.setParam($(this).attr('name'), $(this).val());
-            throttledSearch();
+            debouncedSearch();
         }).on('change', 'mdui-select', function () {
             var val = $(this).val();
             $.url.setParam($(this).attr('name'), val == null ? '' : val);
@@ -599,7 +611,7 @@ window.pageOnLoad = function () {
 
         $('#btnRemoveDuplicates').on('click', function () {
             confirm(
-                '确定要删除重复书籍吗？<br><small class="text-on-surface-variant">将保留相同书名+作者中最后导入的版本</small>',
+                '确定要删除重复书籍吗？<br><small class="text-on-surface-variant">将保留相同书名+作者中最早导入的版本，其余版本连同文件一起删除</small>',
                 '删除重复书籍',
                 function () {
                     $("body").showLoading("正在查找并删除重复书籍...");
@@ -609,8 +621,10 @@ window.pageOnLoad = function () {
                             $.toaster.success(res.msg);
                             cardView.reload(true);
                         } else {
-                            $.toaster.error(res.msg);
+                            $.toaster.error(res.msg || '删除失败');
                         }
+                    }, function () {
+                        $("body").closeLoading();
                     });
                 }
             );
@@ -824,9 +838,17 @@ window.pageOnLoad = function () {
         initCategoryHiddenToggle();
     });
 
-    $.emitter.on('pjax:prevented', reload);
+    // 侧栏切分类不会重载页面，列表和「隐藏此分类」都要跟着地址栏走
+    function onFilterChange() {
+        reload();
+        initCategoryHiddenToggle();
+    }
+
+    $.emitter.on('pjax:prevented', onFilterChange);
 
     window.pageOnUnLoad = function () {
+        $.emitter.off('pjax:prevented', onFilterChange);
+        debouncedSearch.cancel();
         if (bookCtxCleanup) bookCtxCleanup();
         if (cardView) cardView.destroy();
         if ($dragUpload.length) $dragUpload[0].destroy();
