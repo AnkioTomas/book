@@ -243,7 +243,7 @@ class Stats extends ApiController
 
     /**
      * GET /index/stats/annotationPage?page=&pageSize=&search=&type=
-     * CardView：一本书一张卡片，annotations 为该书命中筛选的注解。
+     * CardView：一本书一张卡片，annotations 为该书命中筛选的注解，不含书签。
      */
     public function annotationPage(): Response
     {
@@ -260,7 +260,7 @@ class Stats extends ApiController
 
         $books = [];
         foreach ($rows as $row) {
-            if ($type !== '' && $row->annotation_type !== $type) {
+            if ($row->isBookmark() || ($type !== '' && $row->annotation_type !== $type)) {
                 continue;
             }
             $fn = $row->book_filename;
@@ -277,7 +277,6 @@ class Stats extends ApiController
                     'coverUrl' => $m['coverUrl'],
                     'highlights' => 0,
                     'notes' => 0,
-                    'bookmarks' => 0,
                     'annotations' => [],
                 ];
             }

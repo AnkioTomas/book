@@ -1,14 +1,14 @@
 /**
  * 高亮与笔记：CardView 一本书一行，点击书头展开/折叠该书注解。
  */
-window.pageLoadFiles = ['Toaster', 'CardView'];
+window.pageLoadFiles = ['Toaster', 'CardView', 'ChipGroup'];
 
 window.pageOnLoad = function () {
     var COLORS = {
         yellow: '#d6a900', red: '#c43c39', blue: '#3678c8', green: '#39875b',
         cyan: '#168b9b', gray: '#777', orange: '#c46a19', purple: '#8056a8'
     };
-    var TYPES = { highlight: '高亮', note: '笔记', bookmark: '书签' };
+    var TYPES = { highlight: '高亮', note: '笔记' };
     var params = { search: '', type: '' };
     var searchTimer = null;
 
@@ -20,7 +20,7 @@ window.pageOnLoad = function () {
     }
 
     function renderItem(item) {
-        var text = item.text || (item.type === 'bookmark' ? '书签' : '无高亮文本');
+        var text = item.text || '无高亮文本';
         var location = [item.chapter, item.pageno ? ('第 ' + item.pageno + ' 页') : ''].filter(Boolean).join(' · ');
         return '<div class="annotation-item d-flex gap-3">'
             + '<div class="annotation-mark" style="background:' + markColor(item.color) + '"></div>'
@@ -41,8 +41,7 @@ window.pageOnLoad = function () {
             + '<image-loader class="annotation-cover" src="' + $.escapeHtml(book.coverUrl) + '"></image-loader>'
             + '<div class="flex-1 min-w-0"><div class="title-medium text-ellipsis">' + $.escapeHtml(book.title) + '</div>'
             + '<div class="body-small text-on-surface-variant text-ellipsis">' + $.escapeHtml(book.authors || '未知作者') + '</div>'
-            + '<div class="annotation-meta mt-1">' + book.highlights + ' 条高亮 · ' + book.notes + ' 条笔记'
-            + (book.bookmarks ? (' · ' + book.bookmarks + ' 个书签') : '') + '</div></div>'
+            + '<div class="annotation-meta mt-1">' + book.highlights + ' 条高亮 · ' + book.notes + ' 条笔记</div></div>'
             + '<mdui-icon class="annotation-expand" name="' + (expanded ? 'expand_less' : 'expand_more') + '"></mdui-icon></div>'
             + '<div class="annotation-items' + (expanded ? '' : ' d-none') + '">' + book.annotations.map(renderItem).join('') + '</div>'
             + '</mdui-card>';
@@ -79,16 +78,14 @@ window.pageOnLoad = function () {
         }, 300);
     });
 
-    $('.annotation-type-switch').on('click', 'button', function () {
-        $('.annotation-type-switch button').removeClass('active');
-        $(this).addClass('active');
-        params.type = $(this).attr('data-type');
+    $('#annotation-type').on('change', function () {
+        params.type = this.value;
         cardView.reload(params, true);
     });
 
     window.pageOnUnLoad = function () {
         clearTimeout(searchTimer);
         cardView.destroy();
-        $('#annotationTable, #annotation-search, .annotation-type-switch').off();
+        $('#annotationTable, #annotation-search, #annotation-type').off();
     };
 };

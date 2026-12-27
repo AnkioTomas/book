@@ -73,3 +73,6 @@
 [submodule "src/app/static/components/markdown"]
     path = src/app/static/components/markdown
     url = https://github.com/NovaPHPOrgUI/markdown
+[submodule "src/app/static/components/chipGroup"]
+	path = src/app/static/components/chipGroup
+	url = https://github.com/NovaPHPOrgUI/chipGroup

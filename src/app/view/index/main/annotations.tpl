@@ -1,9 +1,8 @@
 <title id="title">笔记与高亮 - {$title}</title>
 <style id="style">
     .annotation-toolbar { display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap; }
-    .annotation-type-switch { display:flex; gap:4px; padding:4px; border-radius:12px; background:rgba(var(--mdui-color-outline),.08); }
-    .annotation-type-switch button { border:0; cursor:pointer; padding:7px 12px; border-radius:9px; color:inherit; background:transparent; }
-    .annotation-type-switch button.active { color:rgb(var(--mdui-color-on-primary)); background:rgb(var(--mdui-color-primary)); }
+    /* 组件样式随脚本加载，就绪前不露出原生按钮 */
+    mdui-chip-group:not(:defined) { visibility:hidden; }
     #annotationTable .card-view-item { cursor:default; padding:0; }
     .annotation-book { overflow:hidden; }
     .annotation-book-head { cursor:pointer; }
@@ -16,20 +15,17 @@
     .annotation-meta { font-size:.75rem; color:rgb(var(--mdui-color-on-surface-variant)); }
     @media (max-width:600px) {
         .annotation-toolbar mdui-text-field { width:100%; max-width:none!important; }
-        .annotation-type-switch { width:100%; }
-        .annotation-type-switch button { flex:1; }
     }
 </style>
 
 <div id="container" class="container h-fit py-3">
     <div class="annotation-toolbar">
         <mdui-text-field id="annotation-search" label="搜索书籍、章节、高亮或笔记" variant="outlined" icon="search" clearable style="max-width:420px;flex:1"></mdui-text-field>
-        <div class="annotation-type-switch" role="tablist" aria-label="类型">
-            <button type="button" class="active" data-type="">全部</button>
-            <button type="button" data-type="highlight">高亮</button>
-            <button type="button" data-type="note">笔记</button>
-            <button type="button" data-type="bookmark">书签</button>
-        </div>
+        <mdui-chip-group id="annotation-type" variant="segmented" aria-label="类型">
+            <button type="button" value="">全部</button>
+            <button type="button" value="highlight">高亮</button>
+            <button type="button" value="note">笔记</button>
+        </mdui-chip-group>
     </div>
     <div id="annotationTable" class="w-100"></div>
 </div>

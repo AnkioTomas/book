@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace app\database\model;
 
+use app\utils\MoonReaderAnnotation;
 use nova\plugin\orm\object\Model;
 
 /**
@@ -30,6 +31,15 @@ class AnnotationModel extends Model
     public string $pos1 = '';
     public string $datetime = '';
     public string $datetime_updated = '';
+
+    /**
+     * 书签只标位置，没有选中文字。静读天下的书签入库时类型是 highlight，靠起止位置相同识别。
+     */
+    public function isBookmark(): bool
+    {
+        return $this->annotation_type === 'bookmark'
+            || ($this->device_id === MoonReaderAnnotation::DEVICE && $this->note === '' && $this->pos0 === $this->pos1);
+    }
 
     public function getUnique(): array
     {
