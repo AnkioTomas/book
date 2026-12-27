@@ -19,10 +19,14 @@ use nova\framework\App;
 use function nova\framework\config;
 
 use nova\framework\event\EventManager;
+use nova\framework\exception\AppExitException;
+use nova\framework\http\Response;
 
 use function nova\framework\route;
 
 use nova\framework\route\Route;
+
+use const ROOT_PATH;
 use nova\plugin\corn\schedule\TaskerManager;
 
 use nova\plugin\corn\schedule\TaskerTime;
@@ -33,6 +37,27 @@ class Application extends App
     {
         $adminRoute = ['index', 'main'];
         EventManager::trigger('admin.router', $adminRoute);
+
+        // 这两个地址必须在站点根上。manifest 走 /static/ 时 MIME 是 octet-stream，浏览器不认。
+        EventManager::addListener('route.before', static function (string $event, string &$uri): void {
+            $files = [
+                '/sw.js' => ['sw.js', 'application/javascript; charset=utf-8', true],
+                '/manifest.webmanifest' => ['icons/site.webmanifest', 'application/manifest+json; charset=utf-8', false],
+            ];
+            if (!isset($files[$uri])) {
+                return;
+            }
+            [$file, $type, $worker] = $files[$uri];
+            $header = [
+                'Content-Type' => $type,
+                'Cache-Control' => 'no-cache',
+            ];
+            if ($worker) {
+                $header['Service-Worker-Allowed'] = '/';
+            }
+            $body = file_get_contents(ROOT_PATH . '/app/static/' . $file);
+            throw new AppExitException(Response::asRaw($body, $header), 'Send pwa file');
+        });
 
         Route::getInstance()
             ->get("/", route('index', 'main', 'index'))
@@ -50,5 +75,5 @@ class Application extends App
 
     }
 
-    public const SYSTEM_NAME = "Ankio的书库";
+    public const SYSTEM_NAME = "月读书库";
 }

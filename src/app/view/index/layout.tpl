@@ -2,7 +2,7 @@
 <html lang="zh-CN" class="mdui-theme-auto scroll-line">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no"/>
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, shrink-to-fit=no"/>
     <meta name="renderer" content="webkit"/>
     <title id="title">{$title}</title>
     {include file="publicHeader.tpl"}
@@ -89,6 +89,10 @@
             body.layout3:has(#navigation-drawer [data-link="{$node.url}"][active]) .tab-bar [data-href="{$node.url}"] { font-weight: 600; color: rgb(var(--mdui-color-primary)); }
         {/if}
     {/foreach}
+    /* 桌面抽屉是非模态，MDUI 只给了 z-index:1。封面、勾选框自己的 z-index 会盖住侧栏里的主题和语言菜单。 */
+    @media (min-width: 840px) {
+        #navigation-drawer { z-index: 200; }
+    }
 </style>
 
 {if isset($__template_file) && $__template_file}
