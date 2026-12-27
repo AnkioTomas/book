@@ -7,6 +7,7 @@ namespace app\task;
 use app\ai\task\MetadataFillTask;
 use app\database\dao\BookDao;
 use app\utils\BookOrganizer\Volume;
+use app\utils\Douban;
 use nova\framework\core\Context;
 use nova\framework\core\Logger;
 use nova\framework\core\Text;
@@ -103,6 +104,7 @@ class AiIdentifyTask extends TaskerAbstract
                 $book->markFinished(true);
             }
             if (!empty($book->coverUrl)) {
+                $book->coverUrl = Douban::largeCover($book->coverUrl);
                 Context::instance()->cache->set("coverUrl/{$book->coverUrl}", true);
             }
             BookDao::getInstance()->applyCategoryHidden($book);

@@ -19,6 +19,10 @@ class Douban
      */
     public static function coverCandidates(string $uri): array
     {
+        $weread = WereadSearch::hdCoverUrl($uri, false);
+        if ($weread !== $uri) {
+            return [$weread, $uri];
+        }
         if (!preg_match('#/view/subject/[sml]/public/#', $uri)) {
             return [$uri];
         }
@@ -32,13 +36,23 @@ class Douban
 
     public static function largeCover(?string $uri): string
     {
-        return $uri ? self::coverCandidates($uri)[0] : '';
+        if (!$uri) {
+            return '';
+        }
+        $hd = WereadSearch::hdCoverUrl($uri);
+        // 大图探测失败时保持原地址，不要再被未探测的候选地址换回去
+        if ($hd !== $uri || WereadSearch::hdCoverUrl($uri, false) !== $uri) {
+            return $hd;
+        }
+        return self::coverCandidates($uri)[0];
     }
 
     public static function download($uri): string
     {
         $uri = urldecode($uri);
-        $key = md5($uri);
+        $candidates = self::coverCandidates($uri);
+        // 按大图地址缓存。旧的 s_ 缩略图不能继续命中。
+        $key = md5($candidates[0]);
 
         $path = RUNTIME_PATH . DS. "images" . DS ;
         File::mkdir($path);
@@ -54,7 +68,7 @@ class Douban
             return '';
         }
 
-        foreach (self::coverCandidates($uri) as $candidate) {
+        foreach ($candidates as $candidate) {
             try {
                 $client = HttpClient::init()
                     ->timeout(15)

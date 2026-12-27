@@ -6,6 +6,7 @@ namespace app\ai\task;
 
 use app\ai\agent\BookAssistantAgent;
 use app\utils\BookOrganizer\Volume;
+use app\utils\Douban;
 use app\utils\meta\MetaHit;
 use nova\plugin\ai\agent\Agent;
 use nova\plugin\ai\task\AiTask;
@@ -58,6 +59,9 @@ class MetadataFillTask extends AiTask
         }
         if (isset($out['author'])) {
             $out['author'] = MetaHit::cleanAuthor((string)$out['author']);
+        }
+        if (!empty($out['coverUrl'])) {
+            $out['coverUrl'] = Douban::largeCover((string)$out['coverUrl']);
         }
         if (isset($out['rate']) && $out['rate'] !== '') {
             $rate = (float)$out['rate'];

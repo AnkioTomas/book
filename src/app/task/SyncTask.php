@@ -234,7 +234,7 @@ class SyncTask extends TaskerAbstract
         $anSynced = $this->syncMoonAnnotations($localMap);
         TaskLogger::log(sprintf('注解：更新 %d 本（含清空）', $anSynced));
 
-        // 7.5 一次性：存量微信读书封面 s_ 缩略图升级为 t9_ 高清，并标记重新补传。
+        // 7.5 一次性：存量微信读书缩略图升级为大图，并标记重新补传。
         $this->upgradeWereadCovers($localMap, $cache);
 
         // 8. 封面补传（沿用：本地标记过需要上传封面的书）。
@@ -572,23 +572,20 @@ class SyncTask extends TaskerAbstract
     }
 
     /**
-     * 一次性迁移：历史上微信读书封面存的是 s_ 缩略图（≈70×101），升级为 t9_（≈428×616）。
-     * 同时打上 coverUrl 待补传标记，由随后的 syncCovers 重新下载并覆盖 WebDAV 上的模糊封面。
-     * 用缓存标志保证只跑一次；t9_ 不存在的书保持原样。
+     * 一次性迁移：微信读书封面若还是缩略图，换成大图。
+     * cdn.weread.qq.com 用 t9_，myqcloud 用 x_。换成功后打上待补传标记，覆盖 WebDAV 上的小图。
+     * 用缓存标志保证只跑一次；大图不存在的书保持原样。
      *
      * @param BookModel[] $localMap
      */
     private function upgradeWereadCovers(array $localMap, $cache): void
     {
-        $flag = 'migrate.weread_cover_t9.v1';
+        $flag = 'migrate.weread_cover_hd.v2';
         if ($cache->get($flag)) {
             return;
         }
         $upgraded = 0;
         foreach ($localMap as $book) {
-            if (!str_contains($book->coverUrl, 'cdn.weread.qq.com/')) {
-                continue;
-            }
             $hd = WereadSearch::hdCoverUrl($book->coverUrl);
             if ($hd === $book->coverUrl) {
                 continue;

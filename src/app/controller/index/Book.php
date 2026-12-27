@@ -18,6 +18,7 @@ use app\utils\BookManager\BookManager;
 use app\utils\BookManager\CoverManager;
 use app\utils\BookManager\ProgressManager;
 use app\utils\BookOrganizer\Organizer;
+use app\utils\Douban;
 use app\utils\meta\MetaHit;
 use app\utils\WebdavGrant;
 
@@ -945,6 +946,7 @@ class Book extends ApiController
             $book->setTags($book->getTags());
         }
         if (!empty($book->coverUrl)) {
+            $book->coverUrl = Douban::largeCover($book->coverUrl);
             Context::instance()->cache->set("coverUrl/{$book->coverUrl}", true);
         }
     }
