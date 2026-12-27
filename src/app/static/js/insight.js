@@ -251,7 +251,7 @@ window.pageOnLoad = function () {
         var row = table.getRow($(this).data('index'));
         if (!row) return;
         $.layer.confirm({
-            msg: '确定删除「' + (row.title || row.filename) + '」的全部阅读记录？',
+            msg: '确定删除「' + $.escapeHtml(row.title || row.filename) + '」的全部阅读记录？',
             yes: function () {
                 $('body').showLoading('正在删除…');
                 $.request.postForm('/index/stats/removeBook', { filename: row.filename }, function (res) {
