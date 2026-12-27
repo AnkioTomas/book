@@ -16,6 +16,7 @@ class ZlibPicker extends HTMLElement {
 <style>
 .zlib-body{display:flex;flex-direction:column;gap:12px;min-height:0;height:min(calc(var(--vh, 100vh) * 0.68),600px);width:100%;box-sizing:border-box}
 .zlib-search{flex-shrink:0;max-width:none;background:rgb(var(--mdui-color-surface-container-highest))}
+.zlib-search:focus-within{box-shadow:inset 0 0 0 2px rgb(var(--mdui-color-primary))}
 .zlib-search mdui-button-icon{margin-right:-.75rem}
 .zlib-results{flex:1;min-height:0;overflow:auto;border:1px solid rgba(var(--mdui-color-outline-variant),.4);border-radius:12px;padding:4px 0}
 .zlib-item{display:flex;gap:12px;align-items:center;padding:12px 16px;cursor:default}

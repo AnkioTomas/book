@@ -16,6 +16,7 @@ class MetaFillPicker extends HTMLElement {
 <style>
 .meta-fill-body{display:flex;flex-direction:column;gap:12px;min-height:0;height:min(calc(var(--vh, 100vh) * 0.68),600px);width:100%;box-sizing:border-box}
 .meta-fill-search{flex-shrink:0;max-width:none;background:rgb(var(--mdui-color-surface-container-highest))}
+.meta-fill-search:focus-within{box-shadow:inset 0 0 0 2px rgb(var(--mdui-color-primary))}
 .meta-fill-search mdui-button-icon{margin-right:-.75rem}
 .meta-fill-main{display:flex;gap:0;flex:1;min-height:0;border:1px solid rgba(var(--mdui-color-outline-variant),0.4);border-radius:12px;overflow:hidden}
 .meta-fill-sources{width:9.5rem;flex-shrink:0;overflow:auto;background:rgba(var(--mdui-color-surface-container),1);border-right:1px solid rgba(var(--mdui-color-outline-variant),0.35)}
