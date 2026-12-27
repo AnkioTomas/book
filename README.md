@@ -13,7 +13,7 @@
   <a href="https://github.com/AnkioTomas/book/releases/latest"><img alt="最新版本" src="https://img.shields.io/github/v/release/AnkioTomas/book?display_name=tag&sort=semver&style=flat-square"></a>
   <a href="https://github.com/AnkioTomas/book/releases"><img alt="下载量" src="https://img.shields.io/github/downloads/AnkioTomas/book/total?style=flat-square"></a>
   <a href="LICENSE"><img alt="MIT 许可证" src="https://img.shields.io/github/license/AnkioTomas/book?style=flat-square"></a>
-  <img alt="PHP >= 8.3" src="https://img.shields.io/badge/PHP-%3E%3D8.3-777BB4?style=flat-square">
+  <img alt="PHP 8.3+" src="https://img.shields.io/badge/PHP-8.3%2B-777BB4?style=flat-square">
 </p>
 
 <p align="center">
