@@ -1,7 +1,6 @@
-/* 藏书概览 / 多维统计共用：KPI、条形、趋势、清单（非框架） */
+/* 统计页：KPI、条形、趋势、清单 */
 .stats-kpi-grid { grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); }
 .stats-two-grid { grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); }
-.stats-list-grid { grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); }
 
 .stats-kpi { border-radius: 14px; box-shadow: none !important; }
 .stats-kpi-icon { flex: 0 0 48px; height: 48px; border-radius: 12px; }
@@ -25,5 +24,3 @@
 .trend-count { font-size: .68rem; font-variant-numeric: tabular-nums; }
 
 .list-cover { flex: 0 0 40px; width: 40px; height: 56px; border-radius: 6px; overflow: hidden; }
-.list-row { border-bottom: 1px solid rgba(var(--mdui-color-outline), .12); }
-.list-row:last-child { border-bottom: none; }

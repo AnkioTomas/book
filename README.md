@@ -46,7 +46,7 @@
 <p align="center">
   <img src="docs/screenshots/img.png" width="900" /><br/>
   <img src="docs/screenshots/img_1.png" width="900" /><br/>
-  <sub><b>统计面板</b> — 藏书概览、分类分布、评分分布、入库趋势、最近添加 / 最近阅读 / 从未翻开</sub>
+  <sub><b>统计面板</b> — 藏书数量、阅读情况、阅读时长、日历与阅读记录</sub>
 </p>
 
 <p align="center">

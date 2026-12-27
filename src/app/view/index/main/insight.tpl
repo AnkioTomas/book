@@ -1,4 +1,4 @@
-<title id="title">多维统计 - {$title}</title>
+<title id="title">统计 - {$title}</title>
 <style id="style">
 {include file="statsWidgets.css.tpl"}
     .cal-layout {
@@ -49,9 +49,42 @@
     #insight-remap-dialog::part(panel) { width: min(520px, 94vw); max-width: 94vw; }
     /* 弹窗底色与搜索框默认底色几乎一样 */
     mdui-dialog .search-box { max-width:none; background:rgb(var(--mdui-color-surface-container-highest)); }
+    /* 弹窗内容区会裁掉外侧描边，改画在内侧 */
+    mdui-dialog .search-box:focus-within { box-shadow:inset 0 0 0 2px rgb(var(--mdui-color-primary)); }
 </style>
 
 <div id="container" class="container h-fit py-3">
+    <h1 class="page-title mb-3">统计</h1>
+    <div class="stats-kpi-grid d-grid gap-3 mb-3">
+        <mdui-card class="stats-kpi kpi-total bg-surface-container-low d-flex items-center gap-3 p-3">
+            <div class="stats-kpi-icon center-both"><mdui-icon name="library_books"></mdui-icon></div>
+            <div class="d-flex flex-col min-w-0">
+                <div class="stats-kpi-value">{$kpi.total}</div>
+                <div class="body-small text-on-surface-variant">总藏书</div>
+            </div>
+        </mdui-card>
+        <mdui-card class="stats-kpi kpi-finished bg-surface-container-low d-flex items-center gap-3 p-3">
+            <div class="stats-kpi-icon center-both"><mdui-icon name="task_alt"></mdui-icon></div>
+            <div class="d-flex flex-col min-w-0">
+                <div class="stats-kpi-value">{$kpi.finished}</div>
+                <div class="body-small text-on-surface-variant">已读</div>
+            </div>
+        </mdui-card>
+        <mdui-card class="stats-kpi kpi-reading bg-surface-container-low d-flex items-center gap-3 p-3">
+            <div class="stats-kpi-icon center-both"><mdui-icon name="auto_stories"></mdui-icon></div>
+            <div class="d-flex flex-col min-w-0">
+                <div class="stats-kpi-value">{$kpi.reading}</div>
+                <div class="body-small text-on-surface-variant">在读</div>
+            </div>
+        </mdui-card>
+        <mdui-card class="stats-kpi kpi-dusty bg-surface-container-low d-flex items-center gap-3 p-3">
+            <div class="stats-kpi-icon center-both"><mdui-icon name="hourglass_empty"></mdui-icon></div>
+            <div class="d-flex flex-col min-w-0">
+                <div class="stats-kpi-value">{$kpi.neverRead}</div>
+                <div class="body-small text-on-surface-variant">从未翻开</div>
+            </div>
+        </mdui-card>
+    </div>
     <div id="insight-empty" class="d-none">
         <mdui-card class="p-3 rounded-lg mb-3">
             <div class="body-small text-on-surface-variant">暂无多维统计数据。请用 KOReader Book 插件上报或以表格右上角导入静读天下备份。</div>
