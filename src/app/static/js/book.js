@@ -814,6 +814,8 @@ window.pageOnLoad = function () {
         }
 
         cardView = new CardView("#bookTable");
+        $('#bookTable .card-view-select-all').attr('icon', 'select_all');
+        $('#bookTable .card-view-clear-all').attr('icon', 'close');
         cardView.load({
             params: $.url.getAllParams(),
             uri: "/index/book/list",

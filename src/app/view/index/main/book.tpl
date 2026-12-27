@@ -66,6 +66,40 @@
         cursor: pointer;
     }
     
+    /* 选择栏：没选时只有「全选本页」，选中后变成胶囊条；高度固定，切换时列表不跳 */
+    #bookTable .card-view-selection-bar {
+        width: fit-content;
+        height: 2.75rem;
+        margin: 0 0 0 auto;
+        padding: 0 .25rem;
+        gap: .25rem;
+        box-sizing: border-box;
+        border-radius: 9999px;
+    }
+    #bookTable .card-view-selection-bar:has(.card-view-clear-all:not([disabled])) {
+        background: rgb(var(--mdui-color-secondary-container));
+    }
+    #bookTable .card-view-selection-bar mdui-button {
+        height: 2.25rem;
+    }
+    #bookTable .card-view-selection-bar mdui-button[disabled] {
+        display: none;
+    }
+    /* 全选固定在最右，全选后「取消全选」正好补到同一位置 */
+    #bookTable .card-view-select-all {
+        order: 1;
+    }
+    #bookTable .card-view-selected-count {
+        order: -1;
+        margin: 0 .5rem 0 1rem;
+        font-size: .875rem;
+        font-weight: 500;
+        color: rgb(var(--mdui-color-on-secondary-container));
+    }
+    #bookTable .card-view-selected-count:empty {
+        display: none;
+    }
+
     #bookTable book-card {
         display: block;
         width: 100%;
