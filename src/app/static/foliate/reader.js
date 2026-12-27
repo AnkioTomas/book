@@ -513,8 +513,7 @@ class Reader {
         if (name === 'search') $('#search-scrim')?.classList.add('show')
         document.body.classList.remove('chrome-shown')
         if (name === 'search') {
-            requestAnimationFrame(() => $('#search-input').shadowRoot?.querySelector('input')?.focus()
-                || $('#search-input').focus?.())
+            requestAnimationFrame(() => $('#search-input').focus())
         }
         if (name === 'notes') this.#annotator?.renderNotesList?.()
     }

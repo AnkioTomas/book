@@ -127,7 +127,10 @@
         <mdui-button-icon icon="close" id="search-close" aria-label="关闭搜索"></mdui-button-icon>
     </div>
     <div id="search-input-wrap">
-        <mdui-text-field id="search-input" label="在书中查找" variant="outlined" clearable></mdui-text-field>
+        <div class="search-box" role="search">
+            <mdui-icon name="search"></mdui-icon>
+            <input type="search" id="search-input" placeholder="在书中查找" aria-label="在书中查找">
+        </div>
         <div class="search-status" id="search-status"></div>
     </div>
     <div class="panel-body" id="search-results"></div>

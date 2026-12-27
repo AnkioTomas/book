@@ -1,6 +1,7 @@
 <title id="title">笔记与高亮 - {$title}</title>
 <style id="style">
     .annotation-toolbar { display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap; }
+    .annotation-toolbar .search-box { flex:1 1 16rem; }
     /* 组件样式随脚本加载，就绪前不露出原生按钮 */
     mdui-chip-group:not(:defined) { visibility:hidden; }
     #annotationTable .card-view-item { cursor:default; padding:0; }
@@ -14,13 +15,16 @@
     .annotation-note { margin-top:8px; padding:8px 10px; border-radius:8px; white-space:pre-wrap; background:rgba(var(--mdui-color-tertiary),.1); }
     .annotation-meta { font-size:.75rem; color:rgb(var(--mdui-color-on-surface-variant)); }
     @media (max-width:600px) {
-        .annotation-toolbar mdui-text-field { width:100%; max-width:none!important; }
+        .annotation-toolbar .search-box { flex-basis:100%; max-width:none; }
     }
 </style>
 
 <div id="container" class="container h-fit py-3">
     <div class="annotation-toolbar">
-        <mdui-text-field id="annotation-search" label="搜索书籍、章节、高亮或笔记" variant="outlined" icon="search" clearable style="max-width:420px;flex:1"></mdui-text-field>
+        <div class="search-box" role="search">
+            <mdui-icon name="search"></mdui-icon>
+            <input type="search" id="annotation-search" placeholder="搜索书籍、章节、高亮或笔记" aria-label="搜索书籍、章节、高亮或笔记">
+        </div>
         <mdui-chip-group id="annotation-type" variant="segmented" aria-label="类型">
             <button type="button" value="">全部</button>
             <button type="button" value="highlight">高亮</button>

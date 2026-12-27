@@ -33,6 +33,10 @@
         flex-wrap: wrap;
     }
 
+    .book-toolbar .search-box {
+        flex: 1 1 12rem;
+    }
+
     .book-toolbar-actions {
         display: flex;
         gap: 8px;
@@ -62,12 +66,6 @@
         cursor: pointer;
     }
     
-   #searchForm mdui-select::part(menu){
-       max-height: 50vh;
-       width: fit-content;
-       overflow-y: scroll;
-   }
-
     #bookTable book-card {
         display: block;
         width: 100%;
@@ -117,7 +115,10 @@
             gap: 8px;
             margin-bottom: 4px;
         }
-        .book-toolbar > .title-large,
+        .book-toolbar .search-box {
+            flex-basis: 100%;
+            max-width: none;
+        }
         .book-toolbar-actions {
             width: 100%;
         }
@@ -271,18 +272,9 @@
 
 <div id="container" class="container book-page">
     <div class="book-toolbar">
-        <div class="title-large d-flex items-center">
-            <form id="searchForm" class="d-flex flex-wrap items-end gap-2" style="flex:1;min-width:0">
-                <mdui-text-field
-                        class="flex-1"
-                        style="min-width: 12rem"
-                        name="search"
-                        label="搜索书名或作者"
-                        icon="search"
-                        clearable
-                ></mdui-text-field>
-
-            </form>
+        <div id="searchForm" class="search-box" role="search">
+            <mdui-icon name="search"></mdui-icon>
+            <input type="search" name="search" placeholder="搜索书名或作者" aria-label="搜索书名或作者">
         </div>
         <div class="book-toolbar-actions">
             <mdui-button id="btnAdd" icon="add" variant="filled">导入</mdui-button>

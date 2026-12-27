@@ -15,10 +15,8 @@ class MetaFillPicker extends HTMLElement {
         this.innerHTML = `
 <style>
 .meta-fill-body{display:flex;flex-direction:column;gap:12px;min-height:0;height:min(calc(var(--vh, 100vh) * 0.68),600px);width:100%;box-sizing:border-box}
-.meta-fill-search{flex-shrink:0}
-.meta-fill-search mdui-text-field{width:100%;display:block}
-.meta-fill-search mdui-button-icon[slot="end-icon"]{width:2rem;height:2rem;font-size:1.25rem}
-.meta-fill-search mdui-button-icon[slot="end-icon"]::part(button){width:2rem;height:2rem}
+.meta-fill-search{flex-shrink:0;max-width:none;background:rgb(var(--mdui-color-surface-container-highest))}
+.meta-fill-search mdui-button-icon{margin-right:-.75rem}
 .meta-fill-main{display:flex;gap:0;flex:1;min-height:0;border:1px solid rgba(var(--mdui-color-outline-variant),0.4);border-radius:12px;overflow:hidden}
 .meta-fill-sources{width:9.5rem;flex-shrink:0;overflow:auto;background:rgba(var(--mdui-color-surface-container),1);border-right:1px solid rgba(var(--mdui-color-outline-variant),0.35)}
 .meta-fill-source{display:block;width:100%;text-align:left;padding:12px 14px;border:0;background:transparent;color:inherit;cursor:pointer;font:inherit}
@@ -48,11 +46,11 @@ class MetaFillPicker extends HTMLElement {
 </style>
 <mdui-dialog id="metaFillDialog" class="meta-fill-dialog" headline="元数据补全" close-on-overlay-click close-on-esc>
   <div class="meta-fill-body">
-    <div class="meta-fill-search">
-      <mdui-text-field id="metaFillQuery" label="搜索书名" clearable>
-        <mdui-button-icon slot="end-icon" icon="search" id="metaFillSearchBtn" title="搜索"></mdui-button-icon>
-      </mdui-text-field>
-    </div>
+    <form class="search-box meta-fill-search" id="metaFillSearchForm" role="search">
+      <mdui-icon name="search"></mdui-icon>
+      <input type="search" id="metaFillQuery" placeholder="搜索书名" aria-label="搜索书名" enterkeyhint="search">
+      <mdui-button-icon type="submit" icon="arrow_forward" title="搜索"></mdui-button-icon>
+    </form>
     <div class="meta-fill-main">
       <div class="meta-fill-sources" id="metaFillSources"></div>
       <div class="meta-fill-results" id="metaFillResults">
@@ -77,12 +75,9 @@ class MetaFillPicker extends HTMLElement {
         $('#metaPickCancel', this).on('click', function () {
             $('#metaPickDialog', self)[0].open = false;
         });
-        $('#metaFillSearchBtn', this).on('click', function () { self.runSearch(); });
-        $('#metaFillQuery', this).on('keydown', function (e) {
-            if (e.key === 'Enter') {
-                e.preventDefault();
-                self.runSearch();
-            }
+        $('#metaFillSearchForm', this).on('submit', function (e) {
+            e.preventDefault();
+            self.runSearch();
         });
         $('#metaFillSources', this).on('click', '.meta-fill-source', function () {
             self.selectSource($(this).attr('data-id'));

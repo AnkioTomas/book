@@ -69,7 +69,8 @@ window.pageOnLoad = function () {
         card.find('.annotation-expand').attr('name', hidden ? 'expand_less' : 'expand_more');
     });
 
-    $('#annotation-search').on('input', function () {
+    // 原生监听：$.on 会写只读的 InputEvent.data，抛错
+    $('#annotation-search')[0].addEventListener('input', function () {
         clearTimeout(searchTimer);
         var value = this.value.trim();
         searchTimer = setTimeout(function () {
@@ -86,6 +87,6 @@ window.pageOnLoad = function () {
     window.pageOnUnLoad = function () {
         clearTimeout(searchTimer);
         cardView.destroy();
-        $('#annotationTable, #annotation-search, #annotation-type').off();
+        $('#annotationTable, #annotation-type').off();
     };
 };

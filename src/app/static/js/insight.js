@@ -237,7 +237,8 @@ window.pageOnLoad = function () {
     });
 
     var searchTimer = null;
-    $('#insight-book-search').on('input', function () {
+    // 搜索框都用原生监听：$.on 会写只读的 InputEvent.data，抛错
+    $('#insight-book-search')[0].addEventListener('input', function () {
         clearTimeout(searchTimer);
         searchTimer = setTimeout(function () {
             table.reload(tableParams());
@@ -304,7 +305,7 @@ window.pageOnLoad = function () {
             $('#remap-pick-list').html('搜索失败');
         });
     }
-    $('#remap-search').on('input', function () {
+    $('#remap-search')[0].addEventListener('input', function () {
         clearTimeout(remapTimer);
         var q = this.value || '';
         remapTimer = setTimeout(function () { searchRemapLib(q); }, 350);
@@ -399,7 +400,7 @@ window.pageOnLoad = function () {
         searchCreateLib('');
     });
 
-    $('#create-book-search').on('input', function () {
+    $('#create-book-search')[0].addEventListener('input', function () {
         clearTimeout(createTimer);
         var q = this.value || '';
         createTimer = setTimeout(function () { searchCreateLib(q); }, 350);
@@ -530,6 +531,6 @@ window.pageOnLoad = function () {
     loadInsight();
 
     window.pageOnUnLoad = function () {
-        $('#cal-grid, #cal-prev, #cal-next, #dataTable, #insight-book-search, #insight-unmatched, #insight-create-btn, #moon-import-btn, #moon-import-file, #create-book-search, #create-book-list, #create-batch-mode, #create-cancel-btn, #create-stat-submit, #remap-search, #remap-pick-list, #remap-cancel-btn').off();
+        $('#cal-grid, #cal-prev, #cal-next, #dataTable, #insight-unmatched, #insight-create-btn, #moon-import-btn, #moon-import-file, #create-book-list, #create-batch-mode, #create-cancel-btn, #create-stat-submit, #remap-pick-list, #remap-cancel-btn').off();
     };
 };

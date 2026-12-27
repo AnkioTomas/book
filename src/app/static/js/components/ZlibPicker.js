@@ -15,10 +15,8 @@ class ZlibPicker extends HTMLElement {
         this.innerHTML = `
 <style>
 .zlib-body{display:flex;flex-direction:column;gap:12px;min-height:0;height:min(calc(var(--vh, 100vh) * 0.68),600px);width:100%;box-sizing:border-box}
-.zlib-search{flex-shrink:0}
-.zlib-search mdui-text-field{width:100%;display:block}
-.zlib-search mdui-button-icon[slot="end-icon"]{width:2rem;height:2rem;font-size:1.25rem}
-.zlib-search mdui-button-icon[slot="end-icon"]::part(button){width:2rem;height:2rem}
+.zlib-search{flex-shrink:0;max-width:none;background:rgb(var(--mdui-color-surface-container-highest))}
+.zlib-search mdui-button-icon{margin-right:-.75rem}
 .zlib-results{flex:1;min-height:0;overflow:auto;border:1px solid rgba(var(--mdui-color-outline-variant),.4);border-radius:12px;padding:4px 0}
 .zlib-item{display:flex;gap:12px;align-items:center;padding:12px 16px;cursor:default}
 .zlib-item:hover{background:rgba(var(--mdui-color-on-surface),.06)}
@@ -31,11 +29,11 @@ class ZlibPicker extends HTMLElement {
 </style>
 <mdui-dialog id="zlibDialog" class="zlib-dialog" headline="Z站搜书" close-on-overlay-click close-on-esc>
   <div class="zlib-body">
-    <div class="zlib-search">
-      <mdui-text-field id="zlibQuery" label="书名 / 作者" clearable>
-        <mdui-button-icon slot="end-icon" icon="search" id="zlibSearchBtn" title="搜索"></mdui-button-icon>
-      </mdui-text-field>
-    </div>
+    <form class="search-box zlib-search" id="zlibSearchForm" role="search">
+      <mdui-icon name="search"></mdui-icon>
+      <input type="search" id="zlibQuery" placeholder="书名 / 作者" aria-label="书名 / 作者" enterkeyhint="search">
+      <mdui-button-icon type="submit" icon="arrow_forward" title="搜索"></mdui-button-icon>
+    </form>
     <div class="zlib-results" id="zlibResults">
       <div class="zlib-empty">输入关键词搜索 Z-Library</div>
     </div>
@@ -49,12 +47,9 @@ class ZlibPicker extends HTMLElement {
 
     bind() {
         var self = this;
-        $('#zlibSearchBtn', this).on('click', function () { self.runSearch(1); });
-        $('#zlibQuery', this).on('keydown', function (e) {
-            if (e.key === 'Enter') {
-                e.preventDefault();
-                self.runSearch(1);
-            }
+        $('#zlibSearchForm', this).on('submit', function (e) {
+            e.preventDefault();
+            self.runSearch(1);
         });
         $('#zlibCloseBtn', this).on('click', function () { self.close(); });
         $('#zlibResults', this).on('click', '[data-zlib-dl]', function () {
@@ -81,7 +76,7 @@ class ZlibPicker extends HTMLElement {
 
     destroy() {
         this.close();
-        $('#zlibSearchBtn,#zlibQuery,#zlibCloseBtn,#zlibResults', this).off();
+        $('#zlibSearchForm,#zlibCloseBtn,#zlibResults', this).off();
     }
 
     runSearch(page) {

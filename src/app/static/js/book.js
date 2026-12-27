@@ -554,13 +554,10 @@ window.pageOnLoad = function () {
         setupFavoriteSearchInputs();
 
         // 只听 input：失焦还会触发 change，会把刚翻的页重置回第一页
-        $('#searchForm').on('input', 'mdui-text-field', function () {
-            $.url.setParam($(this).attr('name'), $(this).val());
+        // 用原生监听：$.on 会写 event.data，而原生输入框的 InputEvent.data 只读，会抛错
+        $('#searchForm input')[0].addEventListener('input', function () {
+            $.url.setParam(this.name, this.value);
             debouncedSearch();
-        }).on('change', 'mdui-select', function () {
-            var val = $(this).val();
-            $.url.setParam($(this).attr('name'), val == null ? '' : val);
-            reload();
         });
 
         $('#btnAdd').on('click', function () {
@@ -578,7 +575,7 @@ window.pageOnLoad = function () {
             if (!$zlibPicker.length || typeof $zlibPicker[0].open !== 'function') {
                 return $.toaster.error('Z站组件未加载');
             }
-            var preset = String($('#searchForm [name=search]').val() || '').trim();
+            var preset = $('#searchForm input').val().trim();
             $zlibPicker[0].open(preset);
         });
         $('#btnSync').on('click', syncWebdav);
@@ -854,7 +851,7 @@ window.pageOnLoad = function () {
         if ($dragUpload.length) $dragUpload[0].destroy();
         if ($metaFill.length && $metaFill[0].destroy) $metaFill[0].destroy();
         if ($zlibPicker.length && $zlibPicker[0].destroy) $zlibPicker[0].destroy();
-        $('#searchForm, [id^="btn"]').off();
+        $('[id^="btn"]').off();
         $(editDialog).off();
         $(setCategoryDialog).off();
         $metaFill.off();

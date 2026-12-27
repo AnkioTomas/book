@@ -476,6 +476,52 @@ body:not(.chrome-shown) #chrome-bottom {
     padding: 0 12px 12px;
 }
 
+/* 与 framework/base.css 的 .search-box 同款；阅读页不加载 base.css */
+.search-box {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    height: 2.75rem;
+    padding: 0 1.25rem;
+    box-sizing: border-box;
+    border-radius: 9999px;
+    font-size: 0.875rem;
+    color: var(--reader-fg);
+    background: rgb(var(--mdui-color-surface-container-highest));
+}
+
+.search-box:focus-within {
+    box-shadow: 0 0 0 2px var(--reader-primary);
+}
+
+.search-box mdui-icon {
+    font-size: 1.5em;
+    color: var(--reader-muted);
+}
+
+.search-box input {
+    flex: 1;
+    min-width: 0;
+    height: 100%;
+    border: 0;
+    outline: 0;
+    font: inherit;
+    color: inherit;
+    background: none;
+}
+
+.search-box input::placeholder {
+    color: var(--reader-muted);
+}
+
+/* 字号不到 16px 时 iOS 聚焦会放大页面 */
+@media (max-width: 839px) {
+    .search-box {
+        height: 3rem;
+        font-size: 1rem;
+    }
+}
+
 #search-results {
     display: flex;
     flex-direction: column;

@@ -47,6 +47,8 @@
     .create-book-label { font-size: .85rem; color: rgb(var(--mdui-color-on-surface-variant)); }
     #insight-create-dialog::part(panel),
     #insight-remap-dialog::part(panel) { width: min(520px, 94vw); max-width: 94vw; }
+    /* 弹窗底色与搜索框默认底色几乎一样 */
+    mdui-dialog .search-box { max-width:none; background:rgb(var(--mdui-color-surface-container-highest)); }
 </style>
 
 <div id="container" class="container h-fit py-3">
@@ -90,7 +92,10 @@
     <section>
         <div class="d-flex items-center justify-between gap-2 mb-2 flex-wrap">
             <div class="d-flex items-center gap-2 flex-1 flex-wrap" style="min-width:180px">
-                <mdui-text-field id="insight-book-search" label="搜索阅读书籍" variant="outlined" icon="search" class="flex-1" style="min-width:180px;max-width:320px"></mdui-text-field>
+                <div class="search-box flex-1" role="search" style="min-width:180px">
+                    <mdui-icon name="search"></mdui-icon>
+                    <input type="search" id="insight-book-search" placeholder="搜索阅读书籍" aria-label="搜索阅读书籍">
+                </div>
                 <mdui-checkbox id="insight-unmatched">仅未匹配</mdui-checkbox>
             </div>
             <div class="d-flex items-center gap-1">
@@ -105,7 +110,10 @@
     <mdui-dialog id="insight-create-dialog" close-on-overlay-click close-on-esc headline="新建阅读记录">
         <div class="create-stat-form">
             <div class="create-book-label mb-1">书籍</div>
-            <mdui-text-field id="create-book-search" label="搜索书库" variant="outlined" icon="search"></mdui-text-field>
+            <div class="search-box mb-2" role="search">
+                <mdui-icon name="search"></mdui-icon>
+                <input type="search" id="create-book-search" placeholder="搜索书库" aria-label="搜索书库">
+            </div>
             <div id="create-book-picked" class="body-small text-on-surface-variant mb-2">未选择</div>
             <div id="create-book-list" class="remap-pick-list mb-2 body-small text-on-surface-variant">输入关键词搜索…</div>
             <mdui-checkbox id="create-batch-mode">批量（按日期范围每天随机时长）</mdui-checkbox>
@@ -128,7 +136,10 @@
 
     <mdui-dialog id="insight-remap-dialog" close-on-overlay-click close-on-esc>
         <span slot="headline" id="remap-dialog-title">改绑到书库</span>
-        <mdui-text-field id="remap-search" label="搜索书库" variant="outlined" icon="search" class="w-100 mb-2"></mdui-text-field>
+        <div class="search-box mb-2" role="search">
+            <mdui-icon name="search"></mdui-icon>
+            <input type="search" id="remap-search" placeholder="搜索书库" aria-label="搜索书库">
+        </div>
         <div id="remap-pick-list" class="remap-pick-list body-small text-on-surface-variant">搜索中…</div>
         <mdui-button slot="action" variant="text" id="remap-cancel-btn">取消</mdui-button>
     </mdui-dialog>
