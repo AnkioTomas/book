@@ -15,7 +15,7 @@
                         <span>{$node.title}</span>
                         <mdui-icon slot="end-icon" name="keyboard_arrow_left"></mdui-icon>
                     </mdui-list-item>
-                    <div style="margin-left: 2.5rem">
+                    <div class="nav-sub">
                         {* 完美支持递归调用 *}
                         {call name="renderMenu" items=$node.sub pathPrefix=$currentPath}
                     </div>
