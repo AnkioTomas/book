@@ -483,10 +483,19 @@ class EbookMeta
             }
         };
 
-        foreach (['Title' => 'title', 'Author' => 'author', 'Subject' => 'description'] as $field => $key) {
-            $set($key, self::pdfString($data, $field));
+        // 只认 /Info 指向的对象：目录书签也叫 /Title，全文搜会把第一条书签「封面」当成书名。
+        // 增量保存会追加新的 /Info 和同号对象，都取最后一个
+        $info = '';
+        if (preg_match_all('/\/Info\s+(\d+)\s+(\d+)\s+R\b/', $data, $refs, PREG_SET_ORDER)) {
+            [, $num, $gen] = end($refs);
+            if (preg_match_all('/(?<!\d)' . $num . '\s+' . $gen . '\s+obj\b(.*?)endobj/s', $data, $objs)) {
+                $info = end($objs[1]);
+            }
         }
-        if (preg_match('/\/CreationDate\s*\(D:(\d{4})/', $data, $m)) {
+        foreach (['Title' => 'title', 'Author' => 'author', 'Subject' => 'description'] as $field => $key) {
+            $set($key, self::pdfString($info, $field));
+        }
+        if (preg_match('/\/CreationDate\s*\(D:(\d{4})/', $info, $m)) {
             $out['year'] = $m[1];
         }
 
@@ -501,7 +510,7 @@ class EbookMeta
             unset($out['author']);
         }
         // 很多 PDF 的 Title 只是软件生成的文件名，没有意义
-        if (isset($out['title']) && preg_match('/^(untitled|microsoft word - .*|.*\.(docx?|indd|tex|pdf))$/i', $out['title'])) {
+        if (isset($out['title']) && preg_match('/^(untitled|microsoft word - .*|扫描全能王 .*|.*\.(docx?|indd|tex|pdf))$/i', $out['title'])) {
             unset($out['title']);
         }
         return $out;
