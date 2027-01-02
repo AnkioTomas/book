@@ -1014,8 +1014,7 @@ if (url) {
                     }
                 }
                 const initial = Number.isFinite(frac) ? Math.min(1, Math.max(0, frac)) : 0
-                if (initial > 0) await view.goToFraction(initial)
-                else await view.renderer.next()
+                await view.goToFraction(initial)
             } finally {
                 hold = false
             }
