@@ -17,31 +17,29 @@
         <div class="col-xs-12">
             <form class="row col-space16" id="zlibForm">
                 <div class="col-xs-12 col-md-6">
-                    <mdui-text-field
+                    <mdui-search-input
                         label="邮箱"
                         name="email"
                         type="email"
-                        variant="outlined"
                         autocomplete="username"
-                    ></mdui-text-field>
+                    ></mdui-search-input>
                 </div>
                 <div class="col-xs-12 col-md-6">
-                    <mdui-text-field
+                    <mdui-search-input
                         label="密码"
                         name="password"
                         type="password"
-                        variant="outlined"
+                        toggle-password
                         autocomplete="current-password"
-                    ></mdui-text-field>
+                    ></mdui-search-input>
                 </div>
                 <div class="col-xs-12">
-                    <mdui-text-field
+                    <mdui-search-input
                         label="镜像地址"
                         name="base_url"
                         type="text"
-                        variant="outlined"
                         helper="可选；留空则从可用镜像列表串行选用，成功后自动记住"
-                    ></mdui-text-field>
+                    ></mdui-search-input>
                 </div>
                 <div class="col-xs-12" id="zlibLastGoodHint" style="display:none;font-size:.875rem;color:rgb(var(--mdui-color-on-surface-variant))"></div>
                 <div class="col-xs-12 action-buttons">

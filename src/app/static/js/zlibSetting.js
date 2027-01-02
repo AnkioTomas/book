@@ -1,5 +1,6 @@
 window.pageLoadFiles = [
     'Form',
+    'SearchInput',
 ];
 
 window.pageOnLoad = function () {
@@ -43,4 +44,5 @@ window.pageOnLoad = function () {
     window.pageOnUnLoad = function () {
         $('#btnZlibTest').off();
     };
+    return false;
 };
