@@ -10,7 +10,7 @@ import {
     wereadFontFaceCss,
     wereadId,
     wereadTypeface,
-} from './fonts.js'
+} from './fonts.js?rv=2'
 
 const $ = (sel, root = document) => root.querySelector(sel)
 const $$ = (sel, root = document) => [...root.querySelectorAll(sel)]
@@ -1015,6 +1015,7 @@ if (url) {
                 }
                 const initial = Number.isFinite(frac) ? Math.min(1, Math.max(0, frac)) : 0
                 if (initial > 0) await view.goToFraction(initial)
+                else await view.renderer.next()
             } finally {
                 hold = false
             }
