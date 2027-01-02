@@ -501,7 +501,7 @@ class Book extends ApiController
             $percent /= 100;
         }
         $bookUrl = '/index/book/file?filename=' . rawurlencode($filename);
-        $readerUrl = '/static/foliate/reader.html?rv=3&url=' . rawurlencode($bookUrl)
+        $readerUrl = '/static/foliate/reader.html?rv=4&url=' . rawurlencode($bookUrl)
             . '&filename=' . rawurlencode($filename)
             . '&frac=' . $percent;
 

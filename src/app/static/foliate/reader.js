@@ -1,4 +1,4 @@
-import './view.js?rv=2'
+import './view.js?rv=4'
 import {createTOCView} from './ui/tree.js'
 import {Overlayer} from './overlayer.js'
 import {createAnnotator} from './annotate.js'
@@ -10,7 +10,7 @@ import {
     wereadFontFaceCss,
     wereadId,
     wereadTypeface,
-} from './fonts.js?rv=2'
+} from './fonts.js?rv=4'
 
 const $ = (sel, root = document) => root.querySelector(sel)
 const $$ = (sel, root = document) => [...root.querySelectorAll(sel)]
