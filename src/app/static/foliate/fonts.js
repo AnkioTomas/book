@@ -13,7 +13,7 @@ const CACHE_NAME = 'weread-fonts-v2'
 const PREFIX = 'weread:'
 
 // 清掉 v1 脏缓存（只跑一次，失败忽略）
-caches.delete('weread-fonts-v1').catch(() => {})
+if (typeof caches !== 'undefined') caches.delete('weread-fonts-v1').catch(() => {})
 
 /** @type {Map<string, {family: string, blobUrl: string, format: string}>} */
 const ready = new Map()
